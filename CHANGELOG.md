@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-11-02
+
+### Added
+
+- Entries written by KeePass 2 with the `TimeOtp-*` fields now show their one-time code. Internally, the vault core can now write and remove an entry's two-factor code (used by the editors in the next versions).
+
 ## [1.16.0] - 2026-11-02
 
 ### Added

@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.17.0] - 2026-11-02
+
+### Añadido
+
+- Las entradas escritas por KeePass 2 con los campos `TimeOtp-*` ahora muestran su código de un solo uso. Internamente, el núcleo de la bóveda ya puede escribir y quitar el código de doble factor de una entrada (lo usarán los editores de las próximas versiones).
+
 ## [1.16.0] - 2026-11-02
 
 ### Añadido

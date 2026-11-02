@@ -8,7 +8,7 @@ Reglas fijas (AGENTS.md): docs bilingües en el mismo commit (`bash scripts/chec
 
 ## Pasos
 
-- [ ] **1. Escribir y quitar el TOTP en el núcleo** · `core/vault/.../Totp.kt` (+ archivo nuevo si detekt lo pide), `TotpTest.kt`.
+- [x] **1. Escribir y quitar el TOTP en el núcleo** (hecho 2026-11-02, 1.17.0) · `core/vault/.../Totp.kt` (+ archivo nuevo si detekt lo pide), `TotpTest.kt`.
   - Público: `parseOtpAuth(text): TotpParse` (resultado `Ok(config, account)` o `Invalid(reason)` con un enum de motivos, sin valores), `TotpConfig.toOtpAuthUri(account: String?)` (codifica `issuer` y la etiqueta con `URLEncoder`, Base32 sin relleno en mayúsculas, omite `algorithm/digits/period` si son los de por defecto), `base32Encode`, `TotpConfig.fromBase32(secret, algorithm, digits, period, issuer)` que valida igual que el lector.
   - `Entry.withTotp(config, account)`: pone `otp` **protegido** con el URI y quita `TOTP Seed`, `TOTP Settings` y todos los `TimeOtp-*`. `Entry.withoutTotp()`: quita los tres formatos. Se usan dentro de `VaultEditor.editEntry`, que ya guarda historial.
   - Lectura de `TimeOtp-*` de KeePass 2.47+ detrás de `otp` y KeeTrayTOTP: `TimeOtp-Secret-Base32` (y si se ve sencillo `-Hex`, `-Base64`, `TimeOtp-Secret` en UTF-8), `TimeOtp-Length`, `TimeOtp-Period`, `TimeOtp-Algorithm` (`HMAC-SHA-1`, `HMAC-SHA-256`, `HMAC-SHA-512`). **Verificar los nombres y valores en la documentación de KeePass** (keepass.info, «Placeholders», sección TIMEOTP) antes de codificar; si no coinciden, parar y anotarlo.
