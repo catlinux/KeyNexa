@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-11-02
+
+### Changed
+
+- Internal: a new module, `core/qr`, reads QR codes from pictures and camera frames with ZXing core 3.5.4 (Apache-2.0, license checked and recorded in the dependency list and the credits), for the two-factor editor coming in the next versions. The apps do not change.
+
 ## [1.17.1] - 2026-11-02
 
 ### Changed

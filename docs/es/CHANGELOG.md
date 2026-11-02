@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.17.2] - 2026-11-02
+
+### Cambiado
+
+- Interno: un módulo nuevo, `core/qr`, lee códigos QR de imágenes y de fotogramas de la cámara con ZXing core 3.5.4 (Apache-2.0, licencia comprobada y anotada en la lista de dependencias y en los créditos), para el editor de doble factor de las próximas versiones. Las apps no cambian.
+
 ## [1.17.1] - 2026-11-02
 
 ### Cambiado

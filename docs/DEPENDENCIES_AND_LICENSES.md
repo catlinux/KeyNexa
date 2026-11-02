@@ -51,6 +51,7 @@ The entries below are the external modules locked for the app's release flavors 
 | kotlinx.serialization | `kotlinx-serialization-core`, `kotlinx-serialization-core-jvm` 1.7.3 | To verify |
 | kotpass (vendored source) | KDBX engine, version 0.13.0; includes Kotlin XML Builder 1.9.3, parts of Apache Commons Lang 3.17.0 and cryptographic source ported from Bouncy Castle | MIT; bundled XML Builder and Commons Lang Apache-2.0; Bouncy Castle License (MIT text) |
 | Okio | `okio`, `okio-jvm` 3.15.0 | Apache-2.0 |
+| ZXing core (QR decoding, module `core/qr`) | `com.google.zxing:core` 3.5.4 | Apache-2.0 (the `zxing-parent` 3.5.4 POM and the repository `LICENSE`; its `NOTICE` mentions Barcode4J, also Apache-2.0). Only JUnit as a test dependency. JAR SHA-256 checked against Maven Central on 2026-11-02. Added in 1.17.2; used by the apps from 1.18.0 (desktop) and 1.19.0 (Android) |
 | Guava | `listenablefuture` 1.0 | To verify |
 | JetBrains | `annotations` 23.0.0 | To verify |
 | JSpecify | `jspecify` 1.0.0 | To verify |
@@ -70,6 +71,7 @@ The MSI and the portable ZIP bundle the Java runtime (built with `jlink` from th
 | Skiko (Skia for Kotlin), with its native library `skiko-windows-x64.dll` and `icudtl.dat` | 0.9.4.2 | Apache-2.0 | The Maven POMs of `skiko`, `skiko-awt` and `skiko-awt-runtime-windows-x64` in Gradle's cache. The native library is built from Skia (BSD-3-Clause, "Copyright (c) 2011 Google Inc.", verified in Skia's `LICENSE` on 2026-10-19) and `icudtl.dat` is ICU data (current ICU is under the Unicode License v3, verified in its `LICENSE`; the ICU version inside this file is *not verified*). Skiko's `NOTICE` lists only code from the Android Open Source Project (Apache-2.0) and does not list the libraries Skia itself bundles (FreeType, HarfBuzz, zlib, libpng, Expat…): their licenses and notices are *not verified* and must be checked before the first desktop release |
 | Compose Multiplatform desktop modules, Material 3, lifecycle, `okio`, `kotlinx-datetime`, `atomicfu`, Kotlin standard library | as in the lock file | Apache-2.0 | Same as the Android entries above |
 | JNA and JNA Platform | 5.19.1 | Apache-2.0 (chosen from the dual license) | See above |
+| ZXing core | 3.5.4 | Apache-2.0 | See the Android entry above |
 
 The Java runtime is GPL-2.0 *with the Classpath Exception*, which lets software under any license run on it and be distributed with it; it is shipped as a separate, unmodified runtime with its license text and notices, not merged into KeyNexa's code. This is a technical reading for the owner to confirm, not legal advice. The rule above ("not compatible: GPL-2.0-only") is about code linked into KeyNexa, and does not apply to the runtime.
 

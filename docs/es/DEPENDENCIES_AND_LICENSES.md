@@ -51,6 +51,7 @@ Las entradas siguientes son los módulos externos fijados para los sabores de re
 | kotlinx.serialization | `kotlinx-serialization-core`, `kotlinx-serialization-core-jvm` 1.7.3 | Por verificar |
 | kotpass (código fuente vendorizado) | Motor KDBX, versión 0.13.0; incluye Kotlin XML Builder 1.9.3, partes de Apache Commons Lang 3.17.0 y código criptográfico portado de Bouncy Castle | MIT; XML Builder y Commons Lang incluidos, Apache-2.0; Bouncy Castle License (texto MIT) |
 | Okio | `okio`, `okio-jvm` 3.15.0 | Apache-2.0 |
+| ZXing core (lectura de QR, módulo `core/qr`) | `com.google.zxing:core` 3.5.4 | Apache-2.0 (el POM de `zxing-parent` 3.5.4 y el `LICENSE` del repositorio; su `NOTICE` menciona Barcode4J, también Apache-2.0). Solo JUnit como dependencia de pruebas. SHA-256 del JAR comprobado con Maven Central el 2026-11-02. Añadida en la 1.17.2; las apps la usan desde la 1.18.0 (escritorio) y la 1.19.0 (Android) |
 | Guava | `listenablefuture` 1.0 | Por verificar |
 | JetBrains | `annotations` 23.0.0 | Por verificar |
 | JSpecify | `jspecify` 1.0.0 | Por verificar |
@@ -70,6 +71,7 @@ El MSI y el ZIP portable incluyen el runtime de Java (creado con `jlink` a parti
 | Skiko (Skia para Kotlin), con su biblioteca nativa `skiko-windows-x64.dll` e `icudtl.dat` | 0.9.4.2 | Apache-2.0 | Los POM de Maven de `skiko`, `skiko-awt` y `skiko-awt-runtime-windows-x64` en la caché de Gradle. La biblioteca nativa se construye con Skia (BSD-3-Clause, «Copyright (c) 2011 Google Inc.», verificado en el `LICENSE` de Skia el 2026-10-19) e `icudtl.dat` son datos de ICU (el ICU actual está bajo la Licencia Unicode v3, verificado en su `LICENSE`; la versión de ICU dentro de este archivo *no está verificada*). El `NOTICE` de Skiko solo lista código del Android Open Source Project (Apache-2.0) y no lista las bibliotecas que incluye la propia Skia (FreeType, HarfBuzz, zlib, libpng, Expat…): sus licencias y avisos *no están verificados* y hay que comprobarlos antes de la primera versión de escritorio |
 | Módulos de escritorio de Compose Multiplatform, Material 3, lifecycle, `okio`, `kotlinx-datetime`, `atomicfu`, biblioteca estándar de Kotlin | los del archivo de bloqueo | Apache-2.0 | Igual que las entradas de Android de arriba |
 | JNA y JNA Platform | 5.19.1 | Apache-2.0 (elegida de la doble licencia) | Ver arriba |
+| ZXing core | 3.5.4 | Apache-2.0 | Ver la entrada de Android arriba |
 
 El runtime de Java es GPL-2.0 *con la excepción de Classpath*, que permite ejecutar sobre él y distribuir con él software con cualquier licencia; se entrega como un runtime aparte y sin modificar, con su texto de licencia y sus avisos, no mezclado con el código de KeyNexa. Es una lectura técnica que debe confirmar el titular, no asesoramiento legal. La regla de arriba («no compatible: GPL-2.0-only») se refiere al código enlazado dentro de KeyNexa y no se aplica al runtime.
 
