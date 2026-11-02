@@ -5,6 +5,7 @@ import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.FieldValue
 import io.github.catlinux.keynexa.vault.NewVault
 import io.github.catlinux.keynexa.vault.TotpConfig
+import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.binaryIdOf

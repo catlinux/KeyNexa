@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-11-02
+
+Android only; the desktop app does not change.
+
+### Added
+
+- Android (both builds): the entry editor has a *Two-factor code (TOTP)* card with the same functions as the desktop: paste an `otpauth://` link, type the Base32 secret (algorithm, digits and period under *Advanced settings*), open a picture of the QR code, or **scan it with the camera**, and remove the code with a confirmation. A new code shows a live preview before it is used. The camera permission is asked for only when you press *Scan QR*; frames are analysed in memory and never saved, and the scanner closes as soon as it reads a valid code. A pasted link is cleared from the clipboard once used, and the secret of a code being edited is zeroed when the editor closes. See [PRIVACY](docs/PRIVACY.md).
+- New dependencies, with their licenses recorded: CameraX 1.5.3 and what it pulls in (Apache-2.0; its `camera-core` bundles libyuv, BSD-3-Clause). The `offline` build still has no `INTERNET` permission (the build checks it) and gains only `CAMERA`.
+
+### Changed
+
+- Android: the fields that hold a two-factor code (`otp`, `TOTP Seed`, `TOTP Settings` and `TimeOtp-*`) no longer appear as custom fields in the editor, and the entry detail does not repeat a code it already shows as a one-time code. Saving an entry without touching its code leaves those fields exactly as they were.
+
 ## [1.18.0] - 2026-11-02
 
 Desktop only; the Android app does not change yet.

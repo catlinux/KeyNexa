@@ -68,6 +68,7 @@ import io.github.catlinux.keynexa.qr.QrDecoder
 import io.github.catlinux.keynexa.ui.fields.ChoiceField
 import io.github.catlinux.keynexa.vault.TotpAlgorithm
 import io.github.catlinux.keynexa.vault.TotpConfig
+import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.TotpInvalid
 import io.github.catlinux.keynexa.vault.TotpParse
 import io.github.catlinux.keynexa.vault.parseOtpAuth
@@ -91,25 +92,6 @@ private const val MIGRATION_PREFIX = "otpauth-migration:"
 private const val SIX_DIGITS = 6
 private const val EIGHT_DIGITS = 8
 private val DIGIT_CHOICES = listOf(SIX_DIGITS, EIGHT_DIGITS)
-
-/**
- * A two-factor code being edited. Its secret lives in [config] only while the form is open: [wipe] zeroes it when the
- * form goes away. Nothing here prints the secret or the account.
- */
-internal class TotpDraft(
-    val config: TotpConfig,
-    val account: String?,
-) {
-    fun wipe() {
-        config.secret.fill(0)
-    }
-
-    override fun equals(other: Any?): Boolean = other is TotpDraft && config == other.config && account == other.account
-
-    override fun hashCode(): Int = 31 * config.hashCode() + (account?.hashCode() ?: 0)
-
-    override fun toString(): String = "TotpDraft(config=$config, account=redacted)"
-}
 
 private enum class TotpDialog { Link, Secret, Remove }
 

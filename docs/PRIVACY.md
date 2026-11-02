@@ -24,6 +24,12 @@ KeyNexa is local-first: your vault is a file you own. The project runs no server
 - What GitHub sees: your IP address, the time and the app version (`KeyNexa/<version>` as the user agent). Nothing else is sent: no vault, no identifier, no statistics.
 - What it checks before installing: the signature of the text file against the project's update key built into the app, then the size and SHA-256 of the installer. On Android it also checks that the downloaded APK is KeyNexa itself, with the version the signed file promised and the same signing certificate as the installed app. Anything that does not match is ignored, and it never installs an older version.
 
+## The camera (Android, both builds)
+
+- The `CAMERA` permission is asked for only when you press *Scan QR* in the two-factor code editor. If you refuse, nothing else changes: you can still paste a link, type the secret or open a picture.
+- The camera frames are analysed in memory to find a QR code. They are never saved, shown to anyone or sent anywhere (the `offline` build has no network permission at all), and the scanner closes as soon as it reads a valid code.
+- A picture you open to read a QR code is read in memory and is not copied; delete the original (for example a screenshot) once you have used it.
+
 ## What is stored on your device
 
 - The cloud credentials you configure, encrypted with a non-exportable AES-256-GCM key from the Android Keystore, in app-private storage excluded from Android backup.

@@ -39,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +70,9 @@ import io.github.catlinux.keynexa.vault.GroupChoice
 import io.github.catlinux.keynexa.vault.MAX_ATTACHMENT_BYTES
 import io.github.catlinux.keynexa.vault.Options
 import io.github.catlinux.keynexa.vault.PasswordGenerator
+import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.binaryIdOf
+import io.github.catlinux.keynexa.vault.isTotpFieldName
 import io.github.catlinux.keynexa.vault.parseExpiryDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -153,9 +156,15 @@ private class EntryForm(
     var revealed by mutableStateOf(false)
     val custom = mutableStateListOf<CustomField>()
 
+    // The two-factor code has a section of its own: its fields are not shown as custom fields, and they are saved as
+    // they came unless that section changes them.
+    private val totpFields: Map<String, FieldValue> = initialFields.filterKeys(::isTotpFieldName)
+
     init {
         initialFields.forEach { (name, field) ->
-            if (name !in STANDARD_FIELDS) custom += CustomField(name, field.value, field.protected)
+            if (name !in STANDARD_FIELDS && !isTotpFieldName(name)) {
+                custom += CustomField(name, field.value, field.protected)
+            }
         }
     }
 
@@ -170,7 +179,7 @@ private class EntryForm(
         val name = custom[index].name.trim()
         return when {
             name.isEmpty() -> null
-            name in STANDARD_FIELDS -> NameProblem.Standard
+            name in STANDARD_FIELDS || isTotpFieldName(name) -> NameProblem.Standard
             custom.withIndex().any { (other, field) -> other != index && field.name.trim() == name } ->
                 NameProblem.Repeated
             else -> null
@@ -196,6 +205,7 @@ private class EntryForm(
             val name = field.name.trim()
             if (name.isNotEmpty()) fields[name] = FieldValue(field.value, protected = field.isProtected)
         }
+        fields.putAll(totpFields)
         return fields
     }
 
@@ -300,6 +310,21 @@ private fun querySize(
     }
 
 /**
+ * What the user asked for when saving an entry. [totp] is the two-factor code the entry should end up with (null for
+ * none) and only matters when [totpChanged]; otherwise the fields that hold the code stay as they were.
+ */
+@Suppress("LongParameterList")
+class EntryEdits(
+    val fields: Map<String, FieldValue>,
+    val attachments: List<Attachment>,
+    val newBinaries: Map<BinaryId, ByteArray>,
+    val groupId: UUID,
+    val expiry: LocalDate?,
+    val totp: TotpDraft?,
+    val totpChanged: Boolean,
+)
+
+/**
  * Creates or edits one entry.
  *
  * A stateless screen: it shows the fields it is given and reports what the user typed. The password and the
@@ -312,21 +337,24 @@ fun EntryEditScreen(
     initial: Map<String, FieldValue>?,
     isNew: Boolean,
     initialAttachments: List<Attachment>,
-    onSave: (
-        fields: Map<String, FieldValue>,
-        attachments: List<Attachment>,
-        newBinaries: Map<BinaryId, ByteArray>,
-        groupId: UUID,
-        expiry: LocalDate?,
-    ) -> Unit,
+    onSave: (EntryEdits) -> Unit,
     onCancel: () -> Unit,
     groups: List<GroupChoice>,
     initialGroup: UUID,
     initialExpiry: LocalDate?,
+    initialTotp: TotpDraft?,
     modifier: Modifier = Modifier,
     userNameSuggestions: List<String> = emptyList(),
 ) {
     var groupId by remember { mutableStateOf(initialGroup) }
+    var totpDraft by remember { mutableStateOf(initialTotp) }
+    val totpChanged = totpDraft != initialTotp
+    DisposableEffect(Unit) {
+        onDispose {
+            totpDraft?.wipe()
+            initialTotp?.wipe()
+        }
+    }
     val initialExpiryText = initialExpiry?.toString().orEmpty()
     var expiryText by remember { mutableStateOf(initialExpiryText) }
     val expiryValid = expiryText.isBlank() || parseExpiryDate(expiryText) != null
@@ -347,6 +375,7 @@ fun EntryEditScreen(
         form.unchanged &&
             !attachmentsChanged &&
             groupId == initialGroup &&
+            !totpChanged &&
             expiryText.trim() == initialExpiryText &&
             attachments.toList() == initialAttachments
     val requestCancel: () -> Unit = {
@@ -442,6 +471,16 @@ fun EntryEditScreen(
                         hint = stringResource(R.string.edit_expiry_hint),
                         problem = if (expiryValid) null else stringResource(R.string.edit_expiry_invalid),
                     )
+                    EditCard(titleRes = R.string.edit_totp_title) {
+                        TotpSection(
+                            draft = totpDraft,
+                            onChange = { changed ->
+                                val old = totpDraft
+                                if (old !== initialTotp && old !== changed) old?.wipe()
+                                totpDraft = changed
+                            },
+                        )
+                    }
                     EditCard(titleRes = R.string.edit_custom_title) {
                         CustomSection(form = form)
                     }
@@ -460,8 +499,17 @@ fun EntryEditScreen(
             EditActions(
                 saveEnabled = !form.blocked && expiryValid,
                 onSave = {
-                    val expiry = parseExpiryDate(expiryText)
-                    onSave(form.toFields(), attachments.toList(), newBinaries.toMap(), groupId, expiry)
+                    onSave(
+                        EntryEdits(
+                            fields = form.toFields(),
+                            attachments = attachments.toList(),
+                            newBinaries = newBinaries.toMap(),
+                            groupId = groupId,
+                            expiry = parseExpiryDate(expiryText),
+                            totp = totpDraft,
+                            totpChanged = totpChanged,
+                        ),
+                    )
                 },
                 onCancel = requestCancel,
             )
@@ -530,7 +578,7 @@ private fun EditHeader(
 
 /** A group of fields in a card with a title in capitals. */
 @Composable
-private fun EditCard(
+internal fun EditCard(
     @StringRes titleRes: Int,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,

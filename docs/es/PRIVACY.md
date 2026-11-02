@@ -24,6 +24,12 @@ KeyNexa es local-first: tu bóveda es un archivo que te pertenece. El proyecto n
 - Qué ve GitHub: tu dirección IP, la hora y la versión de la app (`KeyNexa/<versión>` como agente de usuario). No se envía nada más: ninguna bóveda, ningún identificador, ninguna estadística.
 - Qué comprueba antes de instalar: la firma del archivo de texto con la clave de actualizaciones del proyecto que lleva la app, y luego el tamaño y el SHA-256 del instalador. En Android comprueba además que el APK descargado es el propio KeyNexa, con la versión que prometía el archivo firmado y el mismo certificado de firma que la app instalada. Lo que no coincide se ignora, y nunca instala una versión más antigua.
 
+## La cámara (Android, las dos variantes)
+
+- El permiso `CAMERA` solo se pide cuando pulsas *Escanear QR* en el editor del código de doble factor. Si lo rechazas, nada más cambia: puedes seguir pegando un enlace, escribiendo el secreto o abriendo una imagen.
+- Los fotogramas de la cámara se analizan en memoria para encontrar un código QR. Nunca se guardan, se enseñan a nadie ni se envían a ningún sitio (la variante `offline` no tiene permiso de red), y el escáner se cierra en cuanto lee un código válido.
+- Una imagen que abres para leer un código QR se lee en memoria y no se copia; borra el original (por ejemplo una captura) cuando la hayas usado.
+
 ## Qué se guarda en tu dispositivo
 
 - Las credenciales de la nube que configures, cifradas con una clave AES-256-GCM no exportable del Android Keystore, en almacenamiento privado de la aplicación excluido de la copia de seguridad de Android.

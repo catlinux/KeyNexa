@@ -25,6 +25,7 @@ Detailed steps: see the [roadmap](docs/ROADMAP.md).
 ## Medium priority (phase D — secure MVP)
 
 - [ ] **Configure and edit TOTP from the app** (priority of 2026-11-02): scan a QR code or paste an `otpauth` URI, edit the codes of an entry, and show them as the entry screen already does read-only. The aim is to replace the owner's Google Authenticator codes; it needs a design for the secret handling and a way to import the existing codes.
+- [ ] **Third-party notices in the packages (Windows and Android)**: the Android APKs now bundle libyuv (BSD-3-Clause, inside CameraX) and ZXing (its `NOTICE` credits Barcode4J), and the Windows package bundles Skia and others; BSD-3-Clause and Apache-2.0 ask for their notices in binary distributions. It joins the pending item about the Windows packages above; it needs the owner's go-ahead, per the licenses rule.
 - [ ] **Autofill service and credential provider (passkeys)** (approved on 2026-11-02, as long as it does not weaken security): fill in other apps and browsers on Android, and store passkeys. Needs an ADR and a threat model first.
 - [ ] **Own password-manager core, long term** (2026-11-02): kotpass stays for now as our maintained copy in `third_party/kotpass` (the upstream maintainer does not answer, so we stop waiting for him; its fixes are reviewed for security); with time, study a project of our own to current standards and the strongest security. Needs an ADR.
 - [ ] Setting up a new device from a seed phrase (owner likes it, 2026-11-02; not urgent, keep it in mind): see "Under evaluation".

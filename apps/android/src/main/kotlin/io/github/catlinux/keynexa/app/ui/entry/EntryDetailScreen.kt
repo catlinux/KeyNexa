@@ -69,6 +69,7 @@ import io.github.catlinux.keynexa.vault.Times
 import io.github.catlinux.keynexa.vault.TotpConfig
 import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.isExpired
+import io.github.catlinux.keynexa.vault.isTotpFieldName
 import io.github.catlinux.keynexa.vault.totp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -406,7 +407,9 @@ private fun FieldsCard(
             if (totpConfig != null) add(FieldRowData(totpLabel, "", FieldKind.Totp(totpConfig)))
             entry.fields[Entry.URL]?.let { add(FieldRowData(urlLabel, it.value, FieldKind.Url)) }
             entry.fields.forEach { (name, field) ->
-                if (name !in STANDARD_FIELDS) {
+                // A code shown above as a one-time code is not repeated as a field that holds its secret.
+                val shownAsCode = totpConfig != null && isTotpFieldName(name)
+                if (name !in STANDARD_FIELDS && !shownAsCode) {
                     add(FieldRowData(name, field.value, if (field.protected) FieldKind.Secret else FieldKind.Plain))
                 }
             }

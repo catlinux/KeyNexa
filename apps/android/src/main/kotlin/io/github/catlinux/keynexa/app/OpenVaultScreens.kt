@@ -16,6 +16,7 @@ import io.github.catlinux.keynexa.app.ui.bin.RecycleBinScreen
 import io.github.catlinux.keynexa.app.ui.common.ConflictNotice
 import io.github.catlinux.keynexa.app.ui.common.SaveStatus
 import io.github.catlinux.keynexa.app.ui.edit.EntryEditScreen
+import io.github.catlinux.keynexa.app.ui.edit.EntryEdits
 import io.github.catlinux.keynexa.app.ui.entry.EntryDetailScreen
 import io.github.catlinux.keynexa.app.ui.entry.isWebAddress
 import io.github.catlinux.keynexa.app.ui.group.GroupScreen
@@ -27,8 +28,8 @@ import io.github.catlinux.keynexa.session.mapEntry
 import io.github.catlinux.keynexa.session.pathToEntry
 import io.github.catlinux.keynexa.vault.Credentials
 import io.github.catlinux.keynexa.vault.Entry
-import io.github.catlinux.keynexa.vault.FieldValue
 import io.github.catlinux.keynexa.vault.Group
+import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
@@ -36,11 +37,13 @@ import io.github.catlinux.keynexa.vault.VaultSearch
 import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
+import io.github.catlinux.keynexa.vault.totp
+import io.github.catlinux.keynexa.vault.totpAccount
 import io.github.catlinux.keynexa.vault.withExpiryDate
+import io.github.catlinux.keynexa.vault.withTotpDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.time.LocalDate
 import java.util.UUID
 
 /** The screens that show an open vault, connected to the session. Every edit goes through [VaultEditor]. */
@@ -196,25 +199,13 @@ private fun EntryEdit(
         groups = remember(vault) { groupChoices(vault) },
         initialGroup = initialGroup,
         initialExpiry = existing?.let { expiryDate(it.times) },
-        onSave = { fields, attachments, newBinaries, groupId, expiry ->
+        initialTotp = remember(screen) { existing?.let(::totpDraftOf) },
+        onSave = { edits ->
             val saved =
                 if (screen.entryId != null) {
-                    container.session.apply { v ->
-                        val edited =
-                            editor.storeBinaries(
-                                editor.editEntry(v, screen.entryId) {
-                                    it.copy(
-                                        fields = fields,
-                                        attachments = attachments,
-                                        times = withExpiryDate(it.times, expiry),
-                                    )
-                                },
-                                newBinaries.values,
-                            )
-                        if (groupId != initialGroup) editor.move(edited, screen.entryId, groupId) else edited
-                    }
+                    container.session.apply { v -> updateEntry(editor, v, screen.entryId, edits, initialGroup) }
                 } else {
-                    addEntry(container, groupId, fields, attachments, newBinaries, expiry)
+                    addEntry(container, edits)
                 }
             if (saved) navigator.back()
         },
@@ -222,32 +213,56 @@ private fun EntryEdit(
     )
 }
 
+// The edit, then the move to another group when the user chose one, in a single new version of the vault.
+private fun updateEntry(
+    editor: VaultEditor,
+    vault: Vault,
+    entryId: UUID,
+    edits: EntryEdits,
+    initialGroup: UUID,
+): Vault {
+    val edited =
+        editor.storeBinaries(
+            editor.editEntry(vault, entryId) {
+                val changed =
+                    it.copy(
+                        fields = edits.fields,
+                        attachments = edits.attachments,
+                        times = withExpiryDate(it.times, edits.expiry),
+                    )
+                if (edits.totpChanged) changed.withTotpDraft(edits.totp) else changed
+            },
+            edits.newBinaries.values,
+        )
+    return if (edits.groupId == initialGroup) edited else editor.move(edited, entryId, edits.groupId)
+}
+
 // A new entry is created with its fields already in place, so it has no empty first version in its history.
-@Suppress("LongParameterList")
 private fun addEntry(
     container: AppContainer,
-    groupId: UUID,
-    fields: Map<String, FieldValue>,
-    attachments: List<io.github.catlinux.keynexa.vault.Attachment> = emptyList(),
-    newBinaries: Map<io.github.catlinux.keynexa.vault.BinaryId, ByteArray> = emptyMap(),
-    expiry: LocalDate? = null,
+    edits: EntryEdits,
 ): Boolean {
     val id = UUID.randomUUID()
     val creator = VaultEditor(newId = { id })
-    val title = fields[Entry.TITLE]?.value.orEmpty()
+    val title = edits.fields[Entry.TITLE]?.value.orEmpty()
     return container.session.apply { v ->
-        val added = creator.addEntry(v, groupId, title)
-        creator.storeBinaries(
-            added.copy(
-                root =
-                    added.root.mapEntry(id) {
-                        it.copy(fields = fields, attachments = attachments, times = withExpiryDate(it.times, expiry))
-                    },
-            ),
-            newBinaries.values,
-        )
+        val added = creator.addEntry(v, edits.groupId, title)
+        val filled =
+            added.root.mapEntry(id) {
+                val entry =
+                    it.copy(
+                        fields = edits.fields,
+                        attachments = edits.attachments,
+                        times = withExpiryDate(it.times, edits.expiry),
+                    )
+                if (edits.totp == null) entry else entry.withTotpDraft(edits.totp)
+            }
+        creator.storeBinaries(added.copy(root = filled), edits.newBinaries.values)
     }
 }
+
+/** The two-factor code of [entry] as the editor holds it, or null when the entry has none this app reads. */
+private fun totpDraftOf(entry: Entry): TotpDraft? = entry.totp()?.let { TotpDraft(it, entry.totpAccount()) }
 
 @Composable
 private fun RecycleBin(

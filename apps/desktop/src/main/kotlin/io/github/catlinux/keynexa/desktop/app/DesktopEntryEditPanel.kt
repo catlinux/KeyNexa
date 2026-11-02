@@ -91,6 +91,7 @@ import io.github.catlinux.keynexa.vault.BinaryId
 import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.FieldValue
 import io.github.catlinux.keynexa.vault.MAX_ATTACHMENT_BYTES
+import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
@@ -102,8 +103,7 @@ import io.github.catlinux.keynexa.vault.parseExpiryDate
 import io.github.catlinux.keynexa.vault.totp
 import io.github.catlinux.keynexa.vault.totpAccount
 import io.github.catlinux.keynexa.vault.withExpiryDate
-import io.github.catlinux.keynexa.vault.withTotp
-import io.github.catlinux.keynexa.vault.withoutTotp
+import io.github.catlinux.keynexa.vault.withTotpDraft
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
@@ -736,7 +736,3 @@ internal fun addNewEntry(
         }
     return editor.storeBinaries(added.copy(root = filled), newBinaries)
 }
-
-/** The entry with the code of [draft], or without any code when it is null. */
-internal fun Entry.withTotpDraft(draft: TotpDraft?): Entry =
-    if (draft == null) withoutTotp() else withTotp(draft.config, draft.account)

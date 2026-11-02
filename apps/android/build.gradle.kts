@@ -76,6 +76,7 @@ dependencies {
     implementation(project(":platform:android"))
     implementation(project(":core:kdbx"))
     implementation(project(":core:session"))
+    implementation(project(":core:qr"))
     implementation(project(":ui:shared"))
 
     // The cloud client and its credential store exist only in the cloud flavor; the offline APK must not carry them.
@@ -89,6 +90,10 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     testImplementation(libs.junit)
 }

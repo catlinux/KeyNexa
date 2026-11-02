@@ -6,6 +6,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.19.0] - 2026-11-02
+
+Solo Android; la app de escritorio no cambia.
+
+### Añadido
+
+- Android (las dos variantes): el editor de la entrada tiene una tarjeta *Código de doble factor (TOTP)* con las mismas funciones que el escritorio: pegar un enlace `otpauth://`, escribir el secreto en Base32 (algoritmo, dígitos y periodo en *Ajustes avanzados*), abrir una imagen del código QR o **escanearlo con la cámara**, y quitar el código con una confirmación. Un código nuevo muestra una vista previa en vivo antes de usarlo. El permiso de la cámara se pide solo cuando pulsas *Escanear QR*; los fotogramas se analizan en memoria y nunca se guardan, y el escáner se cierra en cuanto lee un código válido. El enlace pegado se borra del portapapeles una vez usado, y el secreto de un código en edición se pone a cero al cerrar el editor. Ver [PRIVACY](PRIVACY.md).
+- Dependencias nuevas, con su licencia registrada: CameraX 1.5.3 y lo que arrastra (Apache-2.0; su `camera-core` incluye libyuv, BSD-3-Clause). La variante `offline` sigue sin el permiso `INTERNET` (lo comprueba la compilación) y gana solo `CAMERA`.
+
+### Cambiado
+
+- Android: los campos que guardan un código de doble factor (`otp`, `TOTP Seed`, `TOTP Settings` y `TimeOtp-*`) ya no aparecen como campos personalizados en el editor, y el detalle de la entrada no repite un código que ya muestra como código de un solo uso. Guardar una entrada sin tocar su código deja esos campos exactamente como estaban.
+
 ## [1.18.0] - 2026-11-02
 
 Solo el escritorio; la app de Android todavía no cambia.
