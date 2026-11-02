@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-11-02
+
+### Changed
+
+- Internal: a strict reader for the Google Authenticator export format (`otpauth-migration://`), with size limits and tests with malformed input, for the import coming in the next versions. The apps do not change.
+
 ## [1.17.0] - 2026-11-02
 
 ### Added

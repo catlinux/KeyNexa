@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.17.1] - 2026-11-02
+
+### Cambiado
+
+- Interno: un lector estricto del formato de exportación de Google Authenticator (`otpauth-migration://`), con límites de tamaño y pruebas con entradas mal formadas, para la importación de las próximas versiones. Las apps no cambian.
+
 ## [1.17.0] - 2026-11-02
 
 ### Añadido
