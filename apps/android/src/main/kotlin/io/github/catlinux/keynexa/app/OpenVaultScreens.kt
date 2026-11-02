@@ -33,11 +33,14 @@ import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.VaultSearch
+import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
+import io.github.catlinux.keynexa.vault.withExpiryDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.LocalDate
 import java.util.UUID
 
 /** The screens that show an open vault, connected to the session. Every edit goes through [VaultEditor]. */
@@ -192,21 +195,26 @@ private fun EntryEdit(
         userNameSuggestions = remember(screen) { UserNameSuggestions.of(vault) },
         groups = remember(vault) { groupChoices(vault) },
         initialGroup = initialGroup,
-        onSave = { fields, attachments, newBinaries, groupId ->
+        initialExpiry = existing?.let { expiryDate(it.times) },
+        onSave = { fields, attachments, newBinaries, groupId, expiry ->
             val saved =
                 if (screen.entryId != null) {
                     container.session.apply { v ->
                         val edited =
                             editor.storeBinaries(
                                 editor.editEntry(v, screen.entryId) {
-                                    it.copy(fields = fields, attachments = attachments)
+                                    it.copy(
+                                        fields = fields,
+                                        attachments = attachments,
+                                        times = withExpiryDate(it.times, expiry),
+                                    )
                                 },
                                 newBinaries.values,
                             )
                         if (groupId != initialGroup) editor.move(edited, screen.entryId, groupId) else edited
                     }
                 } else {
-                    addEntry(container, groupId, fields, attachments, newBinaries)
+                    addEntry(container, groupId, fields, attachments, newBinaries, expiry)
                 }
             if (saved) navigator.back()
         },
@@ -215,12 +223,14 @@ private fun EntryEdit(
 }
 
 // A new entry is created with its fields already in place, so it has no empty first version in its history.
+@Suppress("LongParameterList")
 private fun addEntry(
     container: AppContainer,
     groupId: UUID,
     fields: Map<String, FieldValue>,
     attachments: List<io.github.catlinux.keynexa.vault.Attachment> = emptyList(),
     newBinaries: Map<io.github.catlinux.keynexa.vault.BinaryId, ByteArray> = emptyMap(),
+    expiry: LocalDate? = null,
 ): Boolean {
     val id = UUID.randomUUID()
     val creator = VaultEditor(newId = { id })
@@ -228,7 +238,12 @@ private fun addEntry(
     return container.session.apply { v ->
         val added = creator.addEntry(v, groupId, title)
         creator.storeBinaries(
-            added.copy(root = added.root.mapEntry(id) { it.copy(fields = fields, attachments = attachments) }),
+            added.copy(
+                root =
+                    added.root.mapEntry(id) {
+                        it.copy(fields = fields, attachments = attachments, times = withExpiryDate(it.times, expiry))
+                    },
+            ),
             newBinaries.values,
         )
     }

@@ -352,7 +352,7 @@ class VaultEditorTest {
 
         assertSame(vault, editor.editEntry(vault, GITHUB_ID) { it })
         // The times, the history and the id are the editor's business, not part of the contents.
-        assertSame(vault, editor.editEntry(vault, GITHUB_ID) { it.copy(times = Times(expiry = EDITED_AT)) })
+        assertSame(vault, editor.editEntry(vault, GITHUB_ID) { it.copy(times = Times(usageCount = 7)) })
         assertSame(vault, editor.editEntry(vault, GITHUB_ID) { it.copy(id = id(999)) })
         val withHistory = { entry: Entry -> entry.copy(history = listOf(entry.copy(history = emptyList()))) }
         assertSame(vault, editor.editEntry(vault, GITHUB_ID, withHistory))

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.app.R
 import io.github.catlinux.keynexa.ui.fields.ChoiceField
+import io.github.catlinux.keynexa.ui.fields.ExpiryField
 import io.github.catlinux.keynexa.ui.fields.UserNameField
 import io.github.catlinux.keynexa.vault.Attachment
 import io.github.catlinux.keynexa.vault.BinaryId
@@ -69,11 +70,13 @@ import io.github.catlinux.keynexa.vault.MAX_ATTACHMENT_BYTES
 import io.github.catlinux.keynexa.vault.Options
 import io.github.catlinux.keynexa.vault.PasswordGenerator
 import io.github.catlinux.keynexa.vault.binaryIdOf
+import io.github.catlinux.keynexa.vault.parseExpiryDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -314,14 +317,19 @@ fun EntryEditScreen(
         attachments: List<Attachment>,
         newBinaries: Map<BinaryId, ByteArray>,
         groupId: UUID,
+        expiry: LocalDate?,
     ) -> Unit,
     onCancel: () -> Unit,
     groups: List<GroupChoice>,
     initialGroup: UUID,
+    initialExpiry: LocalDate?,
     modifier: Modifier = Modifier,
     userNameSuggestions: List<String> = emptyList(),
 ) {
     var groupId by remember { mutableStateOf(initialGroup) }
+    val initialExpiryText = initialExpiry?.toString().orEmpty()
+    var expiryText by remember { mutableStateOf(initialExpiryText) }
+    val expiryValid = expiryText.isBlank() || parseExpiryDate(expiryText) != null
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val form = remember(initial) { EntryForm(initial) }
@@ -339,6 +347,7 @@ fun EntryEditScreen(
         form.unchanged &&
             !attachmentsChanged &&
             groupId == initialGroup &&
+            expiryText.trim() == initialExpiryText &&
             attachments.toList() == initialAttachments
     val requestCancel: () -> Unit = {
         if (formUnchanged) {
@@ -426,6 +435,13 @@ fun EntryEditScreen(
                         label = { Text(text = stringResource(R.string.edit_group_label)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    ExpiryField(
+                        value = expiryText,
+                        onValueChange = { expiryText = it },
+                        label = stringResource(R.string.edit_expiry_label),
+                        hint = stringResource(R.string.edit_expiry_hint),
+                        problem = if (expiryValid) null else stringResource(R.string.edit_expiry_invalid),
+                    )
                     EditCard(titleRes = R.string.edit_custom_title) {
                         CustomSection(form = form)
                     }
@@ -442,8 +458,11 @@ fun EntryEditScreen(
                 }
             }
             EditActions(
-                saveEnabled = !form.blocked,
-                onSave = { onSave(form.toFields(), attachments.toList(), newBinaries.toMap(), groupId) },
+                saveEnabled = !form.blocked && expiryValid,
+                onSave = {
+                    val expiry = parseExpiryDate(expiryText)
+                    onSave(form.toFields(), attachments.toList(), newBinaries.toMap(), groupId, expiry)
+                },
                 onCancel = requestCancel,
             )
         }

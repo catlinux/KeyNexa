@@ -208,6 +208,9 @@
     <string name="edit_title_required">Una entrada necesita un título.</string>
     <string name="edit_user_name_label">Usuario</string>
     <string name="edit_group_label">Grupo</string>
+    <string name="edit_expiry_label">Caduca el</string>
+    <string name="edit_expiry_hint">AAAA-MM-DD, vacío si no caduca</string>
+    <string name="edit_expiry_invalid">Escribe un día como AAAA-MM-DD.</string>
     <string name="edit_user_name_suggestions">Mostrar usuarios ya usados</string>
     <string name="edit_password_label">Contraseña</string>
     <string name="edit_show_password">Mostrar la contraseña</string>

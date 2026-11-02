@@ -65,7 +65,10 @@ import io.github.catlinux.keynexa.vault.Attachment
 import io.github.catlinux.keynexa.vault.Binary
 import io.github.catlinux.keynexa.vault.BinaryId
 import io.github.catlinux.keynexa.vault.Entry
+import io.github.catlinux.keynexa.vault.Times
 import io.github.catlinux.keynexa.vault.TotpConfig
+import io.github.catlinux.keynexa.vault.expiryDate
+import io.github.catlinux.keynexa.vault.isExpired
 import io.github.catlinux.keynexa.vault.totp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -241,6 +244,7 @@ fun EntryDetailScreen(
                         onCopy = onCopy,
                         onOpenUrl = onOpenUrl,
                     )
+                    ExpiryCard(times = entry.times)
                     NotesCard(notes = entry.fields[Entry.NOTES]?.value)
                     AttachmentsCard(
                         entry = entry,
@@ -686,6 +690,30 @@ private fun EntryCard(
         border = BorderStroke(CardBorderWidth, MaterialTheme.colorScheme.outline.copy(alpha = CARD_BORDER_ALPHA)),
     ) {
         Column(content = content)
+    }
+}
+
+/** The day the entry expires, with a word when it already has; nothing when it does not expire. */
+@Composable
+private fun ExpiryCard(
+    times: Times,
+    modifier: Modifier = Modifier,
+) {
+    val day = expiryDate(times) ?: return
+    val expired = isExpired(times, Instant.now())
+    EntryCard(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(horizontal = CardPaddingHorizontal, vertical = CardPaddingVertical),
+            verticalArrangement = Arrangement.spacedBy(CardTitleGap),
+        ) {
+            FieldLabel(text = stringResource(R.string.edit_expiry_label))
+            val suffix = if (expired) " · " + stringResource(R.string.group_expired) else ""
+            Text(
+                text = day.toString() + suffix,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

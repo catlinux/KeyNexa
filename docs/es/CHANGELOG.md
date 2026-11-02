@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.16.0] - 2026-11-02
+
+### Añadido
+
+- Ambas apps: las entradas pueden tener fecha de caducidad. El editor tiene un campo *Caduca el* (`AAAA-MM-DD`; vacío significa que no caduca) y el detalle de la entrada muestra el día, en rojo y con la palabra *Caducada* cuando ya ha pasado. Usa los campos de caducidad propios de KeePass, así que KeePassXC y los demás también la ven, y la lista de Android ya marcaba las entradas caducadas.
+
 ## [1.15.0] - 2026-11-02
 
 ### Añadido

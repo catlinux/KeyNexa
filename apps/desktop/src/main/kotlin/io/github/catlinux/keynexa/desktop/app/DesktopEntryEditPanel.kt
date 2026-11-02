@@ -57,6 +57,9 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_discard_c
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_discard_confirm
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_discard_message
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_discard_title
+import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_expiry_hint
+import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_expiry_invalid
+import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_expiry_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_generate
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_group_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_name_repeated
@@ -81,6 +84,7 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_s
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_show
 import io.github.catlinux.keynexa.session.mapEntry
 import io.github.catlinux.keynexa.ui.fields.ChoiceField
+import io.github.catlinux.keynexa.ui.fields.ExpiryField
 import io.github.catlinux.keynexa.ui.fields.UserNameField
 import io.github.catlinux.keynexa.vault.Attachment
 import io.github.catlinux.keynexa.vault.BinaryId
@@ -91,14 +95,18 @@ import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.binaryIdOf
+import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
+import io.github.catlinux.keynexa.vault.parseExpiryDate
+import io.github.catlinux.keynexa.vault.withExpiryDate
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.time.LocalDate
 import java.util.UUID
 
 private val FormPadding = 16.dp
@@ -147,9 +155,16 @@ internal fun EntryEditPanel(
         val selected = view.selectedGroup?.takeIf { id -> groups.any { it.id == id } }
         mutableStateOf(originalGroup ?: selected ?: vault.root.id)
     }
+    val originalExpiry = remember(entry?.id, isNew) { entry?.let { expiryDate(it.times)?.toString() }.orEmpty() }
+    var expiryText by remember(entry?.id, isNew) { mutableStateOf(originalExpiry) }
+    val expiryValid = expiryText.isBlank() || parseExpiryDate(expiryText) != null
     val groupChanged = entry != null && originalGroup != null && chosenGroup != originalGroup
     val unchanged =
-        form.unchanged && attachments.toList() == entry?.attachments.orEmpty() && newBinaries.isEmpty() && !groupChanged
+        form.unchanged &&
+            attachments.toList() == entry?.attachments.orEmpty() &&
+            newBinaries.isEmpty() &&
+            !groupChanged &&
+            expiryText.trim() == originalExpiry
     val leave: () -> Unit = {
         if (unchanged) view.closeDetailMode() else confirmingCancel = true
     }
@@ -158,16 +173,23 @@ internal fun EntryEditPanel(
         val attachmentList = attachments.toList()
         val binaries = newBinaries.values.toList()
         val groupId = chosenGroup
+        val expiry = parseExpiryDate(expiryText)
         val saved =
             if (entry == null) {
-                view.save { current -> addNewEntry(current, groupId, fields, attachmentList, binaries) }
+                view.save { current ->
+                    addNewEntry(current, groupId, fields, attachmentList, binaries, expiry)
+                }
             } else {
                 view.save { current ->
                     val editor = VaultEditor()
                     val edited =
                         editor.storeBinaries(
                             editor.editEntry(current, entry.id) {
-                                it.copy(fields = fields, attachments = attachmentList)
+                                it.copy(
+                                    fields = fields,
+                                    attachments = attachmentList,
+                                    times = withExpiryDate(it.times, expiry),
+                                )
                             },
                             binaries,
                         )
@@ -202,6 +224,13 @@ internal fun EntryEditPanel(
             label = { Text(text = stringResource(Res.string.edit_group_label)) },
             modifier = Modifier.fillMaxWidth(),
         )
+        ExpiryField(
+            value = expiryText,
+            onValueChange = { expiryText = it },
+            label = stringResource(Res.string.edit_expiry_label),
+            hint = stringResource(Res.string.edit_expiry_hint),
+            problem = if (expiryValid) null else stringResource(Res.string.edit_expiry_invalid),
+        )
         CustomFieldsSection(form = form)
         AttachmentsSection(
             attachments = attachments,
@@ -230,7 +259,7 @@ internal fun EntryEditPanel(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        FormActions(saveEnabled = !form.blocked && !saving, onSave = save, onCancel = leave)
+        FormActions(saveEnabled = !form.blocked && !saving && expiryValid, onSave = save, onCancel = leave)
     }
     if (generating) {
         GeneratePasswordDialog(
@@ -660,18 +689,21 @@ private fun chooseFile(
 }
 
 /** Adds an entry with its fields already in place, so it has no empty first version in its history. */
+@Suppress("LongParameterList")
 internal fun addNewEntry(
     vault: Vault,
     groupId: UUID,
     fields: Map<String, FieldValue>,
     attachments: List<Attachment>,
     newBinaries: Collection<ByteArray>,
+    expiry: LocalDate? = null,
 ): Vault {
     val id = UUID.randomUUID()
     val editor = VaultEditor(newId = { id })
     val added = editor.addEntry(vault, groupId, fields[Entry.TITLE]?.value.orEmpty())
-    return editor.storeBinaries(
-        added.copy(root = added.root.mapEntry(id) { it.copy(fields = fields, attachments = attachments) }),
-        newBinaries,
-    )
+    val filled =
+        added.root.mapEntry(id) {
+            it.copy(fields = fields, attachments = attachments, times = withExpiryDate(it.times, expiry))
+        }
+    return editor.storeBinaries(added.copy(root = filled), newBinaries)
 }

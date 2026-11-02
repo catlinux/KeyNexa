@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-11-02
+
+### Added
+
+- Both apps: entries can have an expiry date. The editor has an *Expires on* field (`YYYY-MM-DD`, empty means it does not expire) and the entry detail shows the day, in red with the word *Expired* once it has passed. It uses KeePass's own expiry fields, so KeePassXC and the others see it too, and the Android list already marked expired entries.
+
 ## [1.15.0] - 2026-11-02
 
 ### Added

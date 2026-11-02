@@ -105,6 +105,8 @@ class VaultEditor(
     /**
      * Applies [change] to the contents of an entry (its fields, attachments, tags and other properties).
      *
+     * The expiry (`times.expiry` and `times.expires`) can be changed here; no other time can.
+     *
      * When something really changes, the version that was current is appended to the entry's history, the history is
      * trimmed to the vault's limit, and the modification time becomes now. When [change] leaves the contents as they
      * were, the vault is returned untouched.
@@ -115,10 +117,12 @@ class VaultEditor(
         change: (Entry) -> Entry,
     ): Vault {
         val before = requireNotNull(vault.root.findEntry(entryId)) { NO_ENTRY }
+        val asked = change(before)
+        // Of the times only the expiry belongs to the contents; the rest is the editor's business.
         val changed =
-            change(before).copy(
+            asked.copy(
                 id = before.id,
-                times = before.times,
+                times = before.times.copy(expiry = asked.times.expiry, expires = asked.times.expires),
                 history = before.history,
                 previousParentGroup = before.previousParentGroup,
             )
@@ -126,7 +130,7 @@ class VaultEditor(
         val versions = before.history + before.copy(history = emptyList())
         val limit = vault.meta.historyMaxItems
         val history = if (limit >= 0 && versions.size > limit) versions.takeLast(limit) else versions
-        val edited = changed.copy(times = before.times.copy(lastModified = wholeSecondsNow()), history = history)
+        val edited = changed.copy(times = changed.times.copy(lastModified = wholeSecondsNow()), history = history)
         val holder = requireNotNull(vault.root.pathTo(entryId).lastOrNull()).id
         val root =
             vault.root.mapGroup(holder) { parent ->

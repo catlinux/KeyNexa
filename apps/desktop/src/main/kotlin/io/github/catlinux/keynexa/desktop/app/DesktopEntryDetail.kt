@@ -48,10 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
 import io.github.catlinux.keynexa.desktop.app.generated.resources.detail_empty
+import io.github.catlinux.keynexa.desktop.app.generated.resources.edit_expiry_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_attachments
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_copy_field
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_delete
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_edit
+import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_expired
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_hide_field
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_history
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_modified
@@ -70,6 +72,8 @@ import io.github.catlinux.keynexa.session.pathToEntry
 import io.github.catlinux.keynexa.ui.brand.HexBadge
 import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.Vault
+import io.github.catlinux.keynexa.vault.expiryDate
+import io.github.catlinux.keynexa.vault.isExpired
 import io.github.catlinux.keynexa.vault.totp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -250,6 +254,7 @@ private fun EntryReadView(
         DetailHeader(entry = entry, group = groupPath, onEdit = onEdit, onDelete = onDelete)
         FieldsCard(entry = entry, view = view, revealed = revealed, onReveal = { revealed = !revealed })
         CustomFieldsCard(entry = entry, view = view, revealed = revealed, onReveal = { revealed = !revealed })
+        ExpiryCard(entry = entry)
         NotesCard(entry = entry, view = view)
         AttachmentsCard(entry = entry)
         if (withHistory) {
@@ -586,6 +591,29 @@ private fun CustomFieldsCard(
                 )
             }
         }
+    }
+}
+
+/** The day the entry expires, with a word when it already has; nothing when it does not expire. */
+@Composable
+private fun ExpiryCard(
+    entry: Entry,
+    modifier: Modifier = Modifier,
+) {
+    val day = expiryDate(entry.times) ?: return
+    val expired = isExpired(entry.times, Instant.now())
+    DetailCard(title = stringResource(Res.string.edit_expiry_label), modifier = modifier) {
+        Text(
+            text = day.toString() + if (expired) " · " + stringResource(Res.string.entry_detail_expired) else "",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier =
+                Modifier.padding(
+                    start = CardTextPaddingHorizontal,
+                    end = CardTextPaddingHorizontal,
+                    bottom = CardTextPaddingBottom,
+                ),
+        )
     }
 }
 
