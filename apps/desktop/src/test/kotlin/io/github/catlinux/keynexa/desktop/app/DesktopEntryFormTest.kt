@@ -4,9 +4,12 @@ import io.github.catlinux.keynexa.vault.Attachment
 import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.FieldValue
 import io.github.catlinux.keynexa.vault.NewVault
+import io.github.catlinux.keynexa.vault.TotpConfig
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.binaryIdOf
+import io.github.catlinux.keynexa.vault.totp
+import io.github.catlinux.keynexa.vault.totpAccount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -155,6 +158,66 @@ class DesktopEntryFormTest {
         assertTrue(added.binaries.containsKey(binaryIdOf(content)))
         assertTrue(entry.history.isEmpty())
     }
+
+    @Test
+    fun theTwoFactorFieldsAreNotCustomFieldsAndAreKeptAsTheyCame() {
+        val initial =
+            fieldsOf() +
+                mapOf(
+                    "otp" to FieldValue("otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ", protected = true),
+                    "TimeOtp-Length" to FieldValue("8"),
+                )
+        val form = EntryForm(initial)
+
+        assertEquals(listOf("Seed"), form.custom.map { it.name })
+        assertEquals(initial, form.toFields())
+        assertTrue(form.unchanged)
+    }
+
+    @Test
+    fun aCustomFieldMayNotTakeAnotherFormatsTwoFactorName() {
+        assertEquals(FieldNameProblem.Standard, fieldNameProblem("otp", emptyList()))
+        assertEquals(FieldNameProblem.Standard, fieldNameProblem("TOTP Seed", emptyList()))
+        assertEquals(FieldNameProblem.Standard, fieldNameProblem("TimeOtp-Period", emptyList()))
+        assertNull(fieldNameProblem("Recovery codes", emptyList()))
+    }
+
+    @Test
+    fun aNewEntryCanBornWithATwoFactorCode() {
+        val vault = vaultWithWork()
+        val work = vault.root.groups.first { it.name == WORK }
+        val config = requireNotNull(TotpConfig.fromBase32("GEZDGNBVGY3TQOJQ", issuer = "Example"))
+
+        val added = addNewEntry(vault, work.id, fieldsOf(), emptyList(), emptyList(), totp = TotpDraft(config, "ana"))
+
+        val addedWork = added.root.groups.first { it.name == WORK }
+        val entry = addedWork.entries.single()
+        assertEquals(config, entry.totp())
+        assertEquals("ana", entry.totpAccount())
+        assertTrue(requireNotNull(entry.fields["otp"]).protected)
+    }
+
+    @Test
+    fun aDraftWipesItsSecretAndNeverPrintsIt() {
+        val config = requireNotNull(TotpConfig.fromBase32("GEZDGNBVGY3TQOJQ"))
+        val draft = TotpDraft(config, "ana@example.com")
+
+        assertFalse(draft.toString().contains("ana@example.com"))
+        draft.wipe()
+        assertTrue(config.secret.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun theDetailDoesNotRepeatAReadableCodeAsACustomField() {
+        val readable = entryOf("otp" to "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ", "Seed" to "abc")
+        val notReadable = entryOf("otp" to "otpauth://hotp/x?secret=GEZDGNBVGY3TQOJQ", "Seed" to "abc")
+
+        assertEquals(listOf("Seed"), customFields(readable).map { it.first })
+        assertEquals(listOf("otp", "Seed"), customFields(notReadable).map { it.first })
+    }
+
+    private fun entryOf(vararg fields: Pair<String, String>): Entry =
+        Entry(id = UUID.randomUUID(), fields = fields.associate { (name, value) -> name to FieldValue(value) })
 
     private fun vaultWithWork(): Vault {
         val created = NewVault().create("Personal")

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.FieldValue
+import io.github.catlinux.keynexa.vault.isTotpFieldName
 
 /** The names the KDBX format gives to the fields the form shows in its own way. */
 internal val STANDARD_FIELD_NAMES = setOf(Entry.TITLE, Entry.USER_NAME, Entry.PASSWORD, Entry.URL, Entry.NOTES)
@@ -41,9 +42,15 @@ internal class EntryForm(
     var revealed by mutableStateOf(false)
     val custom = mutableStateListOf<CustomField>()
 
+    // The two-factor code has a section of its own: its fields are not shown as custom fields, and they are saved as
+    // they came unless that section changes them.
+    private val totpFields: Map<String, FieldValue> = initialFields.filterKeys(::isTotpFieldName)
+
     init {
         initialFields.forEach { (name, field) ->
-            if (name !in STANDARD_FIELD_NAMES) custom += CustomField(name, field.value, field.protected)
+            if (name !in STANDARD_FIELD_NAMES && !isTotpFieldName(name)) {
+                custom += CustomField(name, field.value, field.protected)
+            }
         }
     }
 
@@ -94,6 +101,7 @@ internal class EntryForm(
             val name = field.name.trim()
             if (name.isNotEmpty()) fields[name] = FieldValue(field.value, protected = field.isProtected)
         }
+        fields.putAll(totpFields)
         return fields
     }
 
@@ -124,7 +132,7 @@ internal fun fieldNameProblem(
     val trimmed = name.trim()
     return when {
         trimmed.isEmpty() -> null
-        trimmed in STANDARD_FIELD_NAMES -> FieldNameProblem.Standard
+        trimmed in STANDARD_FIELD_NAMES || isTotpFieldName(trimmed) -> FieldNameProblem.Standard
         others.any { it.trim() == trimmed } -> FieldNameProblem.Repeated
         else -> null
     }

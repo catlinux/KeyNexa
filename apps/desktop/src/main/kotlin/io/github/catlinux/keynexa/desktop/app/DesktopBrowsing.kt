@@ -7,6 +7,8 @@ import io.github.catlinux.keynexa.vault.FieldValue
 import io.github.catlinux.keynexa.vault.Group
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultSearch
+import io.github.catlinux.keynexa.vault.isTotpFieldName
+import io.github.catlinux.keynexa.vault.totp
 import java.net.URI
 import java.net.URISyntaxException
 import java.time.Instant
@@ -106,11 +108,14 @@ internal fun browsableUri(url: String): URI? {
 internal fun isWebAddress(url: String): Boolean = browsableUri(url) != null
 
 /** The custom fields of [entry], in name order: everything that is not one of the five standard ones. */
-internal fun customFields(entry: Entry): List<Pair<String, FieldValue>> =
-    entry.fields.entries
-        .filter { it.key !in STANDARD_FIELDS }
+internal fun customFields(entry: Entry): List<Pair<String, FieldValue>> {
+    // A code the app shows as a one-time code is not repeated here as a field that holds its secret.
+    val hideTotp = entry.totp() != null
+    return entry.fields.entries
+        .filter { it.key !in STANDARD_FIELDS && !(hideTotp && isTotpFieldName(it.key)) }
         .sortedBy { it.key.lowercase(Locale.ROOT) }
         .map { it.key to it.value }
+}
 
 /** The five fields every KDBX entry has; the rest are custom. */
 internal val STANDARD_FIELDS = setOf(Entry.TITLE, Entry.USER_NAME, Entry.PASSWORD, Entry.URL, Entry.NOTES)

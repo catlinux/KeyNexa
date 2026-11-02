@@ -102,5 +102,17 @@ fun Entry.withTotp(
 /** This entry without its two-factor code: the `otp` field and both other formats go, every other field stays. */
 fun Entry.withoutTotp(): Entry = copy(fields = fields.filterNot { (name, _) -> isTotpField(name) })
 
-private fun isTotpField(name: String): Boolean =
+private fun isTotpField(name: String): Boolean = isTotpFieldName(name)
+
+/**
+ * True for the names of the fields that hold a two-factor code in any of the formats this code reads. An editor keeps
+ * them out of its list of custom fields, because the code has a section of its own, and refuses them as new names.
+ */
+fun isTotpFieldName(name: String): Boolean =
     name == OTP_FIELD || name == TOTP_SEED_FIELD || name == TOTP_SETTINGS_FIELD || name.startsWith(TIME_OTP_PREFIX)
+
+/** The account written in the entry's `otp` URI label, or null when the code is in another format or has none. */
+fun Entry.totpAccount(): String? {
+    val uri = fields[OTP_FIELD]?.value ?: return null
+    return (parseOtpAuth(uri) as? TotpParse.Ok)?.account
+}

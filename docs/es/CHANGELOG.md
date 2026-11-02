@@ -6,6 +6,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.18.0] - 2026-11-02
+
+Solo el escritorio; la app de Android todavía no cambia.
+
+### Añadido
+
+- Escritorio: el editor de la entrada tiene una sección *Código de doble factor (TOTP)*. Se puede añadir o sustituir un código pegando un enlace `otpauth://`, escribiendo el secreto en Base32 (con el algoritmo, los dígitos y el periodo en *Ajustes avanzados*) o abriendo una imagen del código QR, y se puede quitar con una confirmación. Cada código nuevo muestra una vista previa en vivo antes de usarlo, para notar un secreto erróneo antes de que sustituya al anterior. El código se guarda en el campo estándar protegido `otp`, y el editor recuerda que la contraseña y el segundo factor quedan en la misma bóveda.
+- Escritorio: el enlace pegado desde el portapapeles se borra del portapapeles una vez usado, y el secreto de un código en edición se pone a cero al cerrar el editor.
+
+### Cambiado
+
+- Escritorio: los campos que guardan un código de doble factor (`otp`, `TOTP Seed`, `TOTP Settings` y `TimeOtp-*`) ya no aparecen como campos personalizados en el editor, y el detalle de la entrada no repite un código que ya muestra como código de un solo uso; sus nombres no se pueden usar para un campo personalizado nuevo. Guardar una entrada sin tocar su código deja esos campos exactamente como estaban.
+
 ## [1.17.2] - 2026-11-02
 
 ### Cambiado

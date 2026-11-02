@@ -99,7 +99,11 @@ import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
 import io.github.catlinux.keynexa.vault.parseExpiryDate
+import io.github.catlinux.keynexa.vault.totp
+import io.github.catlinux.keynexa.vault.totpAccount
 import io.github.catlinux.keynexa.vault.withExpiryDate
+import io.github.catlinux.keynexa.vault.withTotp
+import io.github.catlinux.keynexa.vault.withoutTotp
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
@@ -158,12 +162,23 @@ internal fun EntryEditPanel(
     val originalExpiry = remember(entry?.id, isNew) { entry?.let { expiryDate(it.times)?.toString() }.orEmpty() }
     var expiryText by remember(entry?.id, isNew) { mutableStateOf(originalExpiry) }
     val expiryValid = expiryText.isBlank() || parseExpiryDate(expiryText) != null
+    val originalTotp =
+        remember(entry?.id, isNew) { entry?.totp()?.let { TotpDraft(it, entry.totpAccount()) } }
+    var totpDraft by remember(entry?.id, isNew) { mutableStateOf(originalTotp) }
+    val totpChanged = totpDraft != originalTotp
+    DisposableEffect(Unit) {
+        onDispose {
+            totpDraft?.wipe()
+            originalTotp?.wipe()
+        }
+    }
     val groupChanged = entry != null && originalGroup != null && chosenGroup != originalGroup
     val unchanged =
         form.unchanged &&
             attachments.toList() == entry?.attachments.orEmpty() &&
             newBinaries.isEmpty() &&
             !groupChanged &&
+            !totpChanged &&
             expiryText.trim() == originalExpiry
     val leave: () -> Unit = {
         if (unchanged) view.closeDetailMode() else confirmingCancel = true
@@ -174,10 +189,11 @@ internal fun EntryEditPanel(
         val binaries = newBinaries.values.toList()
         val groupId = chosenGroup
         val expiry = parseExpiryDate(expiryText)
+        val totp = totpDraft
         val saved =
             if (entry == null) {
                 view.save { current ->
-                    addNewEntry(current, groupId, fields, attachmentList, binaries, expiry)
+                    addNewEntry(current, groupId, fields, attachmentList, binaries, expiry, totp)
                 }
             } else {
                 view.save { current ->
@@ -185,11 +201,13 @@ internal fun EntryEditPanel(
                     val edited =
                         editor.storeBinaries(
                             editor.editEntry(current, entry.id) {
-                                it.copy(
-                                    fields = fields,
-                                    attachments = attachmentList,
-                                    times = withExpiryDate(it.times, expiry),
-                                )
+                                val edited =
+                                    it.copy(
+                                        fields = fields,
+                                        attachments = attachmentList,
+                                        times = withExpiryDate(it.times, expiry),
+                                    )
+                                if (totpChanged) edited.withTotpDraft(totp) else edited
                             },
                             binaries,
                         )
@@ -230,6 +248,15 @@ internal fun EntryEditPanel(
             label = stringResource(Res.string.edit_expiry_label),
             hint = stringResource(Res.string.edit_expiry_hint),
             problem = if (expiryValid) null else stringResource(Res.string.edit_expiry_invalid),
+        )
+        TotpSection(
+            draft = totpDraft,
+            onChange = { changed ->
+                val old = totpDraft
+                if (old !== originalTotp && old !== changed) old?.wipe()
+                totpDraft = changed
+            },
+            parent = parent,
         )
         CustomFieldsSection(form = form)
         AttachmentsSection(
@@ -676,7 +703,7 @@ private fun chooseAttachmentTarget(
 ): File? = chooseFile(parent, suggestedName)
 
 /** The native file dialog both attachment flows use. */
-private fun chooseFile(
+internal fun chooseFile(
     parent: Frame,
     suggestedName: String?,
 ): File? {
@@ -697,13 +724,19 @@ internal fun addNewEntry(
     attachments: List<Attachment>,
     newBinaries: Collection<ByteArray>,
     expiry: LocalDate? = null,
+    totp: TotpDraft? = null,
 ): Vault {
     val id = UUID.randomUUID()
     val editor = VaultEditor(newId = { id })
     val added = editor.addEntry(vault, groupId, fields[Entry.TITLE]?.value.orEmpty())
     val filled =
         added.root.mapEntry(id) {
-            it.copy(fields = fields, attachments = attachments, times = withExpiryDate(it.times, expiry))
+            val filled = it.copy(fields = fields, attachments = attachments, times = withExpiryDate(it.times, expiry))
+            if (totp == null) filled else filled.withTotpDraft(totp)
         }
     return editor.storeBinaries(added.copy(root = filled), newBinaries)
 }
+
+/** The entry with the code of [draft], or without any code when it is null. */
+internal fun Entry.withTotpDraft(draft: TotpDraft?): Entry =
+    if (draft == null) withoutTotp() else withTotp(draft.config, draft.account)

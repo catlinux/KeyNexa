@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":core:sync"))
     implementation(project(":core:kdbx"))
     implementation(project(":core:update"))
+    implementation(project(":core:qr"))
     implementation(project(":platform:windows"))
 
     implementation(compose.desktop.windows_x64)

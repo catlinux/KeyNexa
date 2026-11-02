@@ -281,6 +281,24 @@ class TotpEditTest {
         assertNotNull(invalid.toString())
     }
 
+    @Test
+    fun theTotpFieldNamesAreTheOnesEveryFormatUses() {
+        val names = listOf("otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Length")
+
+        assertTrue(names.all(::isTotpFieldName))
+        assertFalse(listOf("Title", "Password", "Recovery code", "otp2", "totp").any(::isTotpFieldName))
+    }
+
+    @Test
+    fun theAccountIsReadBackFromTheOtpField() {
+        val config = TotpConfig(ascii(SHA1_SECRET), issuer = ISSUER)
+        val written = entry("Title" to "Mail").withTotp(config, ACCOUNT)
+
+        assertEquals(ACCOUNT, written.totpAccount())
+        assertNull(entry("Title" to "Mail").totpAccount())
+        assertNull(entry("TOTP Seed" to base32Encode(ascii(SHA1_SECRET))).totpAccount())
+    }
+
     private fun ok(text: String): TotpParse.Ok =
         requireNotNull(parseOtpAuth(text) as? TotpParse.Ok) { "The URI did not parse." }
 

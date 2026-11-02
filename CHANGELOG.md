@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-11-02
+
+Desktop only; the Android app does not change yet.
+
+### Added
+
+- Desktop: the entry editor has a *Two-factor code (TOTP)* section. A code can be added or replaced by pasting an `otpauth://` link, typing the Base32 secret (with algorithm, digits and period under *Advanced settings*) or opening a picture of the QR code, and removed with a confirmation. Every new code shows a live preview before it is used, so a wrong secret is noticed before it replaces the old one. The code is stored in the standard protected `otp` field, and the editor reminds you that the password and the second factor then sit in the same vault.
+- Desktop: a link pasted from the clipboard is cleared from the clipboard once it has been used, and the secret of a code being edited is zeroed when the editor closes.
+
+### Changed
+
+- Desktop: the fields that hold a two-factor code (`otp`, `TOTP Seed`, `TOTP Settings` and `TimeOtp-*`) no longer appear as custom fields in the editor, and the entry detail does not repeat a code it already shows as a one-time code; their names cannot be used for a new custom field. Saving an entry without touching its code leaves those fields exactly as they were.
+
 ## [1.17.2] - 2026-11-02
 
 ### Changed

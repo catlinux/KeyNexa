@@ -12,6 +12,7 @@ androidx.lifecycle:lifecycle-runtime-desktop:2.8.5=runtimeClasspath
 androidx.lifecycle:lifecycle-runtime:2.8.5=runtimeClasspath
 androidx.lifecycle:lifecycle-viewmodel-desktop:2.8.5=runtimeClasspath
 androidx.lifecycle:lifecycle-viewmodel:2.8.5=runtimeClasspath
+com.google.zxing:core:3.5.4=runtimeClasspath
 com.squareup.okio:okio-jvm:3.15.0=runtimeClasspath
 com.squareup.okio:okio:3.15.0=runtimeClasspath
 net.java.dev.jna:jna-platform:5.19.1=runtimeClasspath
