@@ -36,6 +36,8 @@ sealed interface Screen {
     data object Settings : Screen
 
     data object RecycleBin : Screen
+
+    data object AuthenticatorImport : Screen
 }
 
 /** A back stack in memory. The bottom screen is always [Screen.Home]. */

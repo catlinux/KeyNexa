@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-11-04
+
+### Added
+
+- Both apps: **import the codes of a Google Authenticator export**. Android: *Import from Google Authenticator* in the vault menu; desktop: *Import codes* in the top bar. You scan or open each QR code of the export (Android scans with the camera or opens a picture; desktop opens a picture or pastes the link), and the screen lists its accounts. For each one the app suggests the entry it probably belongs to (it compares the issuer and the account with the title, the user name and the web address of your entries, ignoring case, and never offers entries in the recycle bin) and you choose: add it to that or another suggested entry, create a new entry in the group you pick, or skip it. Accounts the app cannot use (counter-based HOTP codes, other algorithms) are listed with the reason and cannot be chosen. Nothing changes until you press *Import*, and then everything is saved in one step; an entry that already has a different code asks for a confirmation first, and its old code stays in the entry's history. The secrets read from the export are zeroed when the screen closes, and a pasted link is cleared from the clipboard once used.
+- Core: `suggestEntries`, `applyAuthenticatorImport` (every choice applied as one new vault version), `replacesDifferentCode` and an `addEntry` that takes the fields of the new entry.
+
+### Changed
+
+- The message shown when a Google Authenticator export is scanned in the entry editor now points to the new import action instead of saying it will come later.
+
 ## [1.19.0] - 2026-11-02
 
 Android only; the desktop app does not change.

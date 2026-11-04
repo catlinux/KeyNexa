@@ -20,6 +20,7 @@ import io.github.catlinux.keynexa.app.ui.edit.EntryEdits
 import io.github.catlinux.keynexa.app.ui.entry.EntryDetailScreen
 import io.github.catlinux.keynexa.app.ui.entry.isWebAddress
 import io.github.catlinux.keynexa.app.ui.group.GroupScreen
+import io.github.catlinux.keynexa.app.ui.importer.AuthenticatorImportScreen
 import io.github.catlinux.keynexa.app.ui.search.SearchScreen
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.session.findEntry
@@ -34,6 +35,7 @@ import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.VaultSearch
+import io.github.catlinux.keynexa.vault.applyAuthenticatorImport
 import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
@@ -109,6 +111,7 @@ fun OpenVaultScreens(
                 onAddGroup = { name -> session.apply { editor.addGroup(it, group.id, name) } },
                 onSearch = { navigator.push(Screen.Search(group.id.takeUnless { isRoot })) },
                 onOpenRecycleBin = { navigator.push(Screen.RecycleBin) },
+                onImportAuthenticator = { navigator.push(Screen.AuthenticatorImport) },
                 onLock = lock,
                 onOpenSettings = { navigator.push(Screen.Settings) },
                 onBack = if (isRoot) lock else back,
@@ -133,6 +136,7 @@ fun OpenVaultScreens(
         is Screen.EntryDetail -> EntryDetail(container, vault, screen.entryId, editor)
         is Screen.EntryEdit -> EntryEdit(container, vault, screen, editor)
         Screen.RecycleBin -> RecycleBin(container, vault, editor)
+        Screen.AuthenticatorImport -> AuthenticatorImport(container, vault, editor)
         else -> Unit
     }
 }
@@ -263,6 +267,22 @@ private fun addEntry(
 
 /** The two-factor code of [entry] as the editor holds it, or null when the entry has none this app reads. */
 private fun totpDraftOf(entry: Entry): TotpDraft? = entry.totp()?.let { TotpDraft(it, entry.totpAccount()) }
+
+@Composable
+private fun AuthenticatorImport(
+    container: AppContainer,
+    vault: Vault,
+    editor: VaultEditor,
+) {
+    val navigator = container.navigator
+    AuthenticatorImportScreen(
+        vault = vault,
+        onImport = { items ->
+            if (container.session.apply { editor.applyAuthenticatorImport(it, items) }) navigator.back()
+        },
+        onBack = { navigator.back() },
+    )
+}
 
 @Composable
 private fun RecycleBin(

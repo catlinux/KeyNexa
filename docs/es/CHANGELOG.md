@@ -6,6 +6,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.0] - 2026-11-04
+
+### Añadido
+
+- Las dos apps: **importar los códigos de una exportación de Google Authenticator**. Android: *Importar de Google Authenticator* en el menú de la bóveda; escritorio: *Importar códigos* en la barra superior. Escaneas o abres cada código QR de la exportación (Android escanea con la cámara o abre una imagen; el escritorio abre una imagen o pega el enlace) y la pantalla lista sus cuentas. Para cada una, la app sugiere la entrada a la que probablemente pertenece (compara el emisor y la cuenta con el título, el usuario y la dirección web de tus entradas, sin distinguir mayúsculas, y nunca ofrece entradas de la papelera) y tú eliges: añadirla a esa u otra entrada sugerida, crear una entrada nueva en el grupo que elijas, u omitirla. Las cuentas que la app no puede usar (códigos por contador HOTP, otros algoritmos) aparecen con el motivo y no se pueden elegir. No cambia nada hasta que pulses *Importar*, y entonces todo se guarda de una vez; una entrada que ya tiene otro código pide confirmación antes, y su código anterior queda en el historial de la entrada. Los secretos leídos de la exportación se ponen a cero al cerrar la pantalla, y un enlace pegado se borra del portapapeles una vez usado.
+- Núcleo: `suggestEntries`, `applyAuthenticatorImport` (todas las elecciones aplicadas como una única versión nueva de la bóveda), `replacesDifferentCode` y un `addEntry` que recibe los campos de la entrada nueva.
+
+### Cambiado
+
+- El mensaje que sale al escanear una exportación de Google Authenticator en el editor de entradas ahora remite a la nueva acción de importar, en lugar de decir que llegará más adelante.
+
 ## [1.19.0] - 2026-11-02
 
 Solo Android; la app de escritorio no cambia.

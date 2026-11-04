@@ -539,23 +539,44 @@ private sealed interface ImageRead {
     ) : ImageRead
 }
 
-/**
- * Reads the picture the user chose, in memory only (nothing is copied to a file), finds a QR code in it and reads the
- * code. A large picture is decoded at a lower resolution, and the pixels are zeroed afterwards.
- */
-@Suppress("ReturnCount", "SwallowedException")
 private fun readQrImage(
     context: Context,
     uri: Uri,
-): ImageRead {
-    val sample = sampleSizeOf(context, uri) ?: return ImageRead.Failed
+): ImageRead =
+    when (val read = decodeQrImage(context, uri)) {
+        QrImageText.Failed -> ImageRead.Failed
+        QrImageText.NoCode -> ImageRead.NoCode
+        is QrImageText.Text -> interpretQr(read.text)
+    }
+
+/** What looking for a QR code in a picture gave: the text of the code, or why there is none. */
+internal sealed interface QrImageText {
+    data object Failed : QrImageText
+
+    data object NoCode : QrImageText
+
+    class Text(
+        val text: String,
+    ) : QrImageText
+}
+
+/**
+ * Reads the picture the user chose, in memory only (nothing is copied to a file), and finds a QR code in it. A large
+ * picture is decoded at a lower resolution, and the pixels are zeroed afterwards.
+ */
+@Suppress("ReturnCount", "SwallowedException")
+internal fun decodeQrImage(
+    context: Context,
+    uri: Uri,
+): QrImageText {
+    val sample = sampleSizeOf(context, uri) ?: return QrImageText.Failed
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     val bitmap =
         try {
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
         } catch (failure: IOException) {
             null
-        } ?: return ImageRead.Failed
+        } ?: return QrImageText.Failed
     val width = bitmap.width
     val height = bitmap.height
     val pixels = IntArray(width * height)
@@ -563,7 +584,7 @@ private fun readQrImage(
     bitmap.recycle()
     val text = QrDecoder.decodeArgb(pixels, width, height)
     pixels.fill(0)
-    return if (text == null) ImageRead.NoCode else interpretQr(text)
+    return if (text == null) QrImageText.NoCode else QrImageText.Text(text)
 }
 
 /** The power of two to shrink the picture by so it stays within the decoder's limits, or null if it cannot be read. */
@@ -591,7 +612,7 @@ private fun sampleSizeOf(
 }
 
 /** The text on the clipboard, or null when it holds something else. Only called after the user pressed a button. */
-private fun clipboardText(context: Context): String? {
+internal fun clipboardText(context: Context): String? {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
     val clip = manager.primaryClip ?: return null
     if (clip.itemCount == 0) return null
@@ -599,7 +620,7 @@ private fun clipboardText(context: Context): String? {
 }
 
 /** Empties the clipboard when it still holds [text], so a pasted link does not stay there after it is used. */
-private fun clearClipboardIfHolds(
+internal fun clearClipboardIfHolds(
     context: Context,
     text: String,
 ) {

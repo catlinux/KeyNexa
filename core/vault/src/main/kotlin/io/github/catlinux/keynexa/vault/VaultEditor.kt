@@ -95,9 +95,15 @@ class VaultEditor(
         vault: Vault,
         groupId: UUID,
         title: String,
+    ): Vault = addEntry(vault, groupId, mapOf(Entry.TITLE to FieldValue(title)))
+
+    /** Adds an entry that already has its [fields], inside the group [groupId], with no empty first version. */
+    fun addEntry(
+        vault: Vault,
+        groupId: UUID,
+        fields: Map<String, FieldValue>,
     ): Vault {
         val group = requireGroup(vault, groupId)
-        val fields = mapOf(Entry.TITLE to FieldValue(title))
         val entry = Entry(id = newId(), times = creationTimes(wholeSecondsNow()), fields = fields)
         return vault.copy(root = vault.root.mapGroup(group.id) { it.copy(entries = it.entries + entry) })
     }

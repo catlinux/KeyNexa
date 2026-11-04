@@ -45,7 +45,7 @@ private const val DIVIDER_ALPHA = 0.3f
  * the detail of the selected entry on the right, with the search and the actions in the band at the top and the
  * shortcuts at the bottom.
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 internal fun DesktopVaultScreen(
     state: SessionState.Open,
@@ -65,6 +65,7 @@ internal fun DesktopVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var askingOtherPassword by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
         VaultTopBar(
             state = state,
@@ -74,6 +75,7 @@ internal fun DesktopVaultScreen(
             syncEnabled = syncEnabled,
             syncIndicator = syncIndicator,
             onSyncNow = onSyncNow,
+            onImport = { importing = true },
         )
         VaultNotices(
             state = state,
@@ -106,6 +108,14 @@ internal fun DesktopVaultScreen(
         VaultStatusBar(view = view)
     }
     VaultPromptDialogs(vault = state.current, view = view)
+    if (importing) {
+        AuthenticatorImportDialog(
+            vault = state.current,
+            view = view,
+            parent = parent,
+            onClose = { importing = false },
+        )
+    }
     if (askingOtherPassword) {
         OtherPasswordDialog(
             onMerge = { credentials ->

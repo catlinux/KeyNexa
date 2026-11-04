@@ -469,11 +469,32 @@ private sealed interface ImageRead {
     ) : ImageRead
 }
 
-/** Asks for a picture, finds a QR code in it in memory only and reads the code. The pixels are zeroed afterwards. */
+private fun readQrImage(parent: Frame): ImageRead =
+    when (val read = decodeQrImage(parent)) {
+        QrImageText.Cancelled -> ImageRead.Cancelled
+        QrImageText.Failed -> ImageRead.Failed
+        QrImageText.NoCode -> ImageRead.NoCode
+        is QrImageText.Text -> interpretQr(read.text)
+    }
+
+/** What looking for a QR code in a picture the user chose gave: the text of the code, or why there is none. */
+internal sealed interface QrImageText {
+    data object Cancelled : QrImageText
+
+    data object Failed : QrImageText
+
+    data object NoCode : QrImageText
+
+    class Text(
+        val text: String,
+    ) : QrImageText
+}
+
+/** Asks for a picture and finds a QR code in it in memory only. The pixels are zeroed afterwards. */
 @Suppress("ReturnCount", "TooGenericExceptionCaught", "SwallowedException")
-private fun readQrImage(parent: Frame): ImageRead {
-    val file = chooseFile(parent, null) ?: return ImageRead.Cancelled
-    if (file.length() > MAX_IMAGE_BYTES) return ImageRead.Failed
+internal fun decodeQrImage(parent: Frame): QrImageText {
+    val file = chooseFile(parent, null) ?: return QrImageText.Cancelled
+    if (file.length() > MAX_IMAGE_BYTES) return QrImageText.Failed
     val image =
         try {
             ImageIO.read(file)
@@ -481,15 +502,19 @@ private fun readQrImage(parent: Frame): ImageRead {
             null
         } catch (failure: RuntimeException) {
             null
-        } ?: return ImageRead.Failed
+        } ?: return QrImageText.Failed
     val width = image.width
     val height = image.height
-    if (width > QrDecoder.MAX_SIDE || height > QrDecoder.MAX_SIDE) return ImageRead.Failed
+    if (width > QrDecoder.MAX_SIDE || height > QrDecoder.MAX_SIDE) return QrImageText.Failed
     val pixels = IntArray(width * height)
     image.getRGB(0, 0, width, height, pixels, 0, width)
     val text = QrDecoder.decodeArgb(pixels, width, height)
     pixels.fill(0)
-    if (text == null) return ImageRead.NoCode
+    return if (text == null) QrImageText.NoCode else QrImageText.Text(text)
+}
+
+/** What the text of a QR code is: a two-factor code, an export from another app, or something else. */
+private fun interpretQr(text: String): ImageRead {
     if (text.startsWith(MIGRATION_PREFIX, ignoreCase = true)) return ImageRead.Export
     return when (val parsed = parseOtpAuth(text)) {
         is TotpParse.Ok -> ImageRead.Found(TotpDraft(parsed.config, parsed.account))
@@ -499,7 +524,7 @@ private fun readQrImage(parent: Frame): ImageRead {
 
 /** The text on the system clipboard, or null when it holds something else or cannot be read. */
 @Suppress("SwallowedException")
-private fun readClipboardText(): String? =
+internal fun readClipboardText(): String? =
     try {
         Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
     } catch (failure: UnsupportedFlavorException) {
@@ -512,7 +537,7 @@ private fun readClipboardText(): String? =
 
 /** Empties the clipboard when it still holds [text], so a pasted link does not stay there after it is used. */
 @Suppress("SwallowedException")
-private fun clearClipboardIfHolds(text: String) {
+internal fun clearClipboardIfHolds(text: String) {
     if (text.isEmpty() || readClipboardText()?.trim() != text) return
     try {
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(""), null)

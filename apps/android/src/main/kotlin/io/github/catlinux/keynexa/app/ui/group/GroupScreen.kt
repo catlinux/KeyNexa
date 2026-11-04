@@ -129,11 +129,13 @@ private class GroupNavigation(
 )
 
 /** What the user can ask for while in a group. */
+@Suppress("LongParameterList")
 private class GroupCommands(
     val onAddEntry: () -> Unit,
     val onAddGroup: (String) -> Unit,
     val onSearch: () -> Unit,
     val onRecycleBin: () -> Unit,
+    val onImportAuthenticator: () -> Unit,
     val onLock: () -> Unit,
     val onSettings: () -> Unit,
 )
@@ -187,6 +189,7 @@ fun GroupScreen(
     onDiscardUnsaved: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onSyncNow: () -> Unit = {},
+    onImportAuthenticator: () -> Unit = {},
 ) {
     var askingForName by remember { mutableStateOf(false) }
     var showSyncStatus by remember { mutableStateOf(false) }
@@ -198,6 +201,7 @@ fun GroupScreen(
             onAddGroup = onAddGroup,
             onSearch = onSearch,
             onRecycleBin = onOpenRecycleBin,
+            onImportAuthenticator = onImportAuthenticator,
             onLock = onLock,
             onSettings = onOpenSettings,
         )
@@ -479,6 +483,7 @@ private fun SaveStatusLine(
 }
 
 /** The overflow menu: the ways to add a group, see the sync status, empty the bin, change settings or lock. */
+@Suppress("LongMethod")
 @Composable
 private fun GroupMenu(
     commands: GroupCommands,
@@ -520,6 +525,13 @@ private fun GroupMenu(
                 onClick = {
                     open = false
                     commands.onRecycleBin()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.group_import_authenticator)) },
+                onClick = {
+                    open = false
+                    commands.onImportAuthenticator()
                 },
             )
             DropdownMenuItem(

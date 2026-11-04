@@ -35,11 +35,13 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.group_lock
 import io.github.catlinux.keynexa.desktop.app.generated.resources.group_settings
 import io.github.catlinux.keynexa.desktop.app.generated.resources.group_status_saved
 import io.github.catlinux.keynexa.desktop.app.generated.resources.group_status_unsaved
+import io.github.catlinux.keynexa.desktop.app.generated.resources.import_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.save_problem_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.save_saving
 import io.github.catlinux.keynexa.desktop.app.generated.resources.search_clear
 import io.github.catlinux.keynexa.desktop.app.generated.resources.search_field_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.tooltip_shortcut
+import io.github.catlinux.keynexa.desktop.app.generated.resources.top_import
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.sync.SaveFailure
 import io.github.catlinux.keynexa.vault.Vault
@@ -76,6 +78,7 @@ internal fun VaultTopBar(
     syncEnabled: Boolean,
     syncIndicator: SyncIndicator,
     onSyncNow: () -> Unit,
+    onImport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary) {
@@ -103,6 +106,7 @@ internal fun VaultTopBar(
             SearchField(view = view, modifier = Modifier.weight(1f).widthIn(min = SearchMinWidth))
             if (syncEnabled) SyncNowButton(onSyncNow = onSyncNow)
             NewEntryButton(vault = state.current, view = view)
+            ImportButton(onImport = onImport)
             SettingsButton(onSettings = onSettings)
             LockButton(onLock = onLock)
         }
@@ -186,6 +190,26 @@ private fun NewEntryButton(
     ShortcutTooltip(text = stringResource(Res.string.tooltip_shortcut, label, CTRL_N), modifier = modifier) {
         OutlinedButton(
             onClick = { view.startNewEntry(vault) },
+            shape = ControlShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = BORDER_ALPHA)),
+            modifier = Modifier.heightIn(min = ControlHeight),
+        ) {
+            Text(text = label)
+        }
+    }
+}
+
+/** Importing the codes of a Google Authenticator export. */
+@Composable
+private fun ImportButton(
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(Res.string.top_import)
+    ShortcutTooltip(text = stringResource(Res.string.import_title), modifier = modifier) {
+        OutlinedButton(
+            onClick = onImport,
             shape = ControlShape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = BORDER_ALPHA)),
