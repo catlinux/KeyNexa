@@ -2,7 +2,7 @@
 
 [English](0016-totp-editing-and-import.md) | [Español](../es/decisions/0016-totp-editing-and-import.md)
 
-- **Status:** Proposed (2026-11-02)
+- **Status:** Accepted (2026-12-09; the owner chose the recommended answer to both open points: camera scanning on 2026-11-02, the code in the entry list on 2026-12-09)
 - **Date:** 2026-11-02
 - **Extends:** the read-only TOTP support in `core/vault` (`Totp.kt`); [ADR-0010](0010-in-app-password-keypad.md) and [ADR-0012](0012-windows-desktop-client.md) for the screens
 - **Adds:** threat T30 of the [threat model](../THREAT_MODEL.md)
@@ -54,10 +54,10 @@ Google Authenticator's "Transfer accounts" export shows one or more QR codes wit
 4. **Dependencies:** ZXing `core` (QR decoding, Apache-2.0) in a new pure-JVM module `core/qr`, and CameraX (Apache-2.0) in the Android app only. Both are registered with their verified license in [DEPENDENCIES_AND_LICENSES](../DEPENDENCIES_AND_LICENSES.md) and CREDITS before they are used.
 5. **Threat T30:** keeping the second factor in the same vault as the password means that whoever opens the vault has both. The app says so once, in the TOTP section of the editor, and suggests keeping the most important accounts (the main e-mail, for example) on a separate authenticator.
 
-### Points for the owner to decide
+### Points the owner decided
 
-1. Camera scanning on Android, which adds the `CAMERA` permission to both builds (recommended: yes, asked only when *Scan* is pressed; the alternative is image files and links only).
-2. Whether the one-time code also shows in the entry list, beside the title (recommended: not now; first the editor and the import).
+1. Camera scanning on Android, which adds the `CAMERA` permission to both builds (recommended: yes, asked only when *Scan* is pressed; the alternative is image files and links only). **Decided: yes (2026-11-02).**
+2. Whether the one-time code also shows in the entry list, beside the title (recommended: not now; first the editor and the import). **Decided: not now (2026-12-09).**
 
 ## Consequences
 

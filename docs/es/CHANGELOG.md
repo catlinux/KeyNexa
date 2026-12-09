@@ -8,6 +8,10 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [1.20.1] - 2026-12-09
 
+### Cambiado
+
+- El [ADR-0016](decisions/0016-totp-editing-and-import.md) (editar e importar códigos de doble factor) queda aceptado: escanear con la cámara sí, el código en la lista de entradas de momento no.
+
 ### Corregido
 
 - Escritorio: el diálogo *Importar códigos* ya no se cierra cuando la bóveda rechaza el guardado porque hay otro en marcha; las elecciones se quedan en pantalla en lugar de perderse sin aviso.
@@ -18,7 +22,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ### Seguridad
 
-- Revisión de los códigos de doble factor y de las actualizaciones automáticas (2026-12-09): hallazgos R12 a R16 corregidos aquí, riesgos aceptados y puntos abiertos A13 a A17 en la [revisión de seguridad](SECURITY_REVIEW.md); amenaza T30 añadida al [modelo de amenazas](THREAT_MODEL.md); [ADR-0015](decisions/0015-automatic-updates.md) corregido: la clave de actualizaciones no protege frente a una cuenta de GitHub robada (A15, abierto).
+- Revisión de los códigos de doble factor y de las actualizaciones automáticas (2026-12-09): hallazgos R12 a R16 corregidos aquí, riesgos aceptados y puntos abiertos A13 a A17 en la [revisión de seguridad](SECURITY_REVIEW.md); amenaza T30 añadida al [modelo de amenazas](THREAT_MODEL.md); [ADR-0015](decisions/0015-automatic-updates.md) corregido: la clave de actualizaciones no protege frente a una cuenta de GitHub robada (A15, aceptado: la cuenta se protege como el ancla de confianza).
 
 ## [1.20.0] - 2026-11-04
 

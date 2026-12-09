@@ -59,7 +59,7 @@ La opción 3 en Windows, la opción 4 en Android y la opción 1 para la compilac
 
 ## Consecuencias
 
-- Un archivo de la publicación sustituido, una descarga manipulada o una red hostil no bastan para hacer llegar una actualización a los usuarios de Windows: también haría falta la clave de actualizaciones. *Corregido el 2026-12-09:* una cuenta de GitHub robada puede usar esa clave con un flujo modificado, porque es un secreto del repositorio (A15 de la [revisión de seguridad](../SECURITY_REVIEW.md), abierto). Si la clave se filtra, el flujo de publicación y la app necesitan una clave nueva; una lista de claves en la app que permita rotarlas queda para más adelante.
+- Un archivo de la publicación sustituido, una descarga manipulada o una red hostil no bastan para hacer llegar una actualización a los usuarios de Windows: también haría falta la clave de actualizaciones. *Corregido el 2026-12-09:* una cuenta de GitHub robada puede usar esa clave con un flujo modificado, porque es un secreto del repositorio (A15 de la [revisión de seguridad](../SECURITY_REVIEW.md), aceptado por el titular: la cuenta se protege como el ancla de confianza). Si la clave se filtra, el flujo de publicación y la app necesitan una clave nueva; una lista de claves en la app que permita rotarlas queda para más adelante.
 - En Android la confianza sigue donde está hoy: la clave de firma del APK.
 - La compilación `cloud` gana `REQUEST_INSTALL_PACKAGES`, y la app contacta con GitHub, algo que el usuario ha aceptado; la compilación `offline` no gana nada.
 - El flujo de publicación gana un manifiesto, su firma y la rama `update-channel` que escribe; las versiones anteriores los ignoran.

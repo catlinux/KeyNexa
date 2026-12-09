@@ -59,7 +59,7 @@ Option 3 on Windows, option 4 on Android, and option 1 for the `offline` build, 
 
 ## Consequences
 
-- A replaced release file, a tampered download or a hostile network cannot deliver an update to Windows users: they would also need the update key. *Corrected on 2026-12-09:* a stolen GitHub account can use that key through a modified workflow, because it is a repository secret (A15 of the [security review](../SECURITY_REVIEW.md), open). If the key leaks, the release workflow and the app need a new key; a key list in the app that allows rotation is left for later.
+- A replaced release file, a tampered download or a hostile network cannot deliver an update to Windows users: they would also need the update key. *Corrected on 2026-12-09:* a stolen GitHub account can use that key through a modified workflow, because it is a repository secret (A15 of the [security review](../SECURITY_REVIEW.md), accepted by the owner: the account is protected as the root of trust). If the key leaks, the release workflow and the app need a new key; a key list in the app that allows rotation is left for later.
 - On Android the trust stays where it is today: the APK signing key.
 - The `cloud` build gains `REQUEST_INSTALL_PACKAGES`, and the app contacts GitHub, which the user agreed to; the `offline` build gains nothing.
 - The release workflow gains a manifest, its signature and the `update-channel` branch it writes; older versions ignore them.

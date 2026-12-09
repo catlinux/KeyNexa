@@ -2,7 +2,7 @@
 
 [English](../../decisions/0016-totp-editing-and-import.md) | [Español](0016-totp-editing-and-import.md)
 
-- **Estado:** Propuesta (2026-11-02)
+- **Estado:** Aceptada (2026-12-09; el titular eligió la respuesta recomendada en los dos puntos abiertos: escanear con la cámara el 2026-11-02, el código en la lista de entradas el 2026-12-09)
 - **Fecha:** 2026-11-02
 - **Amplía:** el soporte de TOTP en solo lectura de `core/vault` (`Totp.kt`); el [ADR-0010](0010-in-app-password-keypad.md) y el [ADR-0012](0012-windows-desktop-client.md) para las pantallas
 - **Añade:** la amenaza T30 del [modelo de amenazas](../THREAT_MODEL.md)
@@ -54,10 +54,10 @@ La exportación «Transferir cuentas» de Google Authenticator muestra uno o var
 4. **Dependencias:** ZXing `core` (decodificar QR, Apache-2.0) en un módulo nuevo de JVM puro, `core/qr`, y CameraX (Apache-2.0) solo en la app de Android. Las dos se registran con su licencia verificada en [DEPENDENCIES_AND_LICENSES](../DEPENDENCIES_AND_LICENSES.md) y CREDITS antes de usarlas.
 5. **Amenaza T30:** guardar el segundo factor en la misma bóveda que la contraseña significa que quien abra la bóveda tiene los dos. La app lo dice una vez, en la sección TOTP del editor, y sugiere dejar las cuentas más importantes (el correo principal, por ejemplo) en un autenticador aparte.
 
-### Puntos que decide el titular
+### Puntos que decidió el titular
 
-1. Escanear con la cámara en Android, que añade el permiso `CAMERA` a las dos variantes (recomendado: sí, pedido solo al pulsar *Escanear*; la alternativa es solo archivos de imagen y enlaces).
-2. Si el código de un solo uso se muestra también en la lista de entradas, junto al título (recomendado: ahora no; primero el editor y la importación).
+1. Escanear con la cámara en Android, que añade el permiso `CAMERA` a las dos variantes (recomendado: sí, pedido solo al pulsar *Escanear*; la alternativa es solo archivos de imagen y enlaces). **Decidido: sí (2026-11-02).**
+2. Si el código de un solo uso se muestra también en la lista de entradas, junto al título (recomendado: ahora no; primero el editor y la importación). **Decidido: ahora no (2026-12-09).**
 
 ## Consecuencias
 

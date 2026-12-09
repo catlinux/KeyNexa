@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [1.20.1] - 2026-12-09
 
+### Changed
+
+- [ADR-0016](docs/decisions/0016-totp-editing-and-import.md) (editing and importing two-factor codes) is accepted: camera scanning yes, the code in the entry list not for now.
+
 ### Fixed
 
 - Desktop: the *Import codes* dialog no longer closes when the vault refuses the save because another save is running; the choices stay on screen instead of being lost without a word.
@@ -18,7 +22,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Security
 
-- Review of the two-factor codes and of the automatic updates (2026-12-09): findings R12 to R16 fixed here, accepted risks and open points A13 to A17 in the [security review](docs/SECURITY_REVIEW.md); threat T30 added to the [threat model](docs/THREAT_MODEL.md); [ADR-0015](docs/decisions/0015-automatic-updates.md) corrected: the update key does not protect against a stolen GitHub account (A15, open).
+- Review of the two-factor codes and of the automatic updates (2026-12-09): findings R12 to R16 fixed here, accepted risks and open points A13 to A17 in the [security review](docs/SECURITY_REVIEW.md); threat T30 added to the [threat model](docs/THREAT_MODEL.md); [ADR-0015](docs/decisions/0015-automatic-updates.md) corrected: the update key does not protect against a stolen GitHub account (A15, accepted: the account is protected as the root of trust).
 
 ## [1.20.0] - 2026-11-04
 
