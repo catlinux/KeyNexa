@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Changed
 
 - [ADR-0016](docs/decisions/0016-totp-editing-and-import.md) (editing and importing two-factor codes) is accepted: camera scanning yes, the code in the entry list not for now.
+- README and TODO brought up to date: the Windows client is published as a preview, two-factor codes can be edited and imported, and the automatic updates are described.
 
 ### Fixed
 

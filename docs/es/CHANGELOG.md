@@ -11,6 +11,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 ### Cambiado
 
 - El [ADR-0016](decisions/0016-totp-editing-and-import.md) (editar e importar códigos de doble factor) queda aceptado: escanear con la cámara sí, el código en la lista de entradas de momento no.
+- README y TODO al día: el cliente de Windows se publica como versión preliminar, los códigos de doble factor se pueden editar e importar, y se describen las actualizaciones automáticas.
 
 ### Corregido
 
