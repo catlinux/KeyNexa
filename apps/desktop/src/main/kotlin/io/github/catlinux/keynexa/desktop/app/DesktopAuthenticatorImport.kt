@@ -139,8 +139,9 @@ internal fun AuthenticatorImportDialog(
         }
 
     fun run(items: List<ImportItem>) {
-        view.save { current -> VaultEditor().applyAuthenticatorImport(current, items) }
-        onClose()
+        // A save already running rejects this one: the dialog stays open with the choices, so nothing is lost
+        // without the user knowing (closing would also zero the secrets of the accounts).
+        if (view.save { current -> VaultEditor().applyAuthenticatorImport(current, items) }) onClose()
     }
 
     AlertDialog(

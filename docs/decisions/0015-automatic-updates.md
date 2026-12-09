@@ -33,7 +33,7 @@ Constraints:
 
 1. **Notify only:** check the releases and show "version X is available" with a link. Safe and simple, but the user still downloads and installs by hand, and checks nothing.
 2. **Download and check the published SHA-256.** The hash comes from the same release as the file, so it only proves the transfer, which HTTPS already does. Against threat 1 it adds nothing.
-3. **Download and check a signature made with a KeyNexa update key whose public half is built into the app.** The release workflow signs a small manifest (version and SHA-256 of every file) with Ed25519; the app checks the signature, then the hash, then installs. A stolen GitHub account alone can no longer push an update: it also needs the private key. Ed25519 is in the JCA from Java 15, so the desktop needs no new dependency.
+3. **Download and check a signature made with a KeyNexa update key whose public half is built into the app.** The release workflow signs a small manifest (version and SHA-256 of every file) with Ed25519; the app checks the signature, then the hash, then installs. This protects against a replaced release file, a tampered download and a hostile network. *Corrected on 2026-12-09:* it does not stop a stolen GitHub account, because the private key is a repository secret that any workflow run on a tag can use (A15 of the [security review](../SECURITY_REVIEW.md)). Ed25519 is in the JCA from Java 15, so the desktop needs no new dependency.
 4. **Rely on the platform signature.** On Android the system already refuses an update not signed with the installed app's key, which is the same key the release uses. On Windows there is nothing equivalent until the MSI is code-signed (D9).
 
 ## Decision
@@ -59,7 +59,7 @@ Option 3 on Windows, option 4 on Android, and option 1 for the `offline` build, 
 
 ## Consequences
 
-- A stolen GitHub account alone cannot deliver an update to Windows users: it also needs the update key. If the key leaks, the release workflow and the app need a new key; a key list in the app that allows rotation is left for later.
+- A replaced release file, a tampered download or a hostile network cannot deliver an update to Windows users: they would also need the update key. *Corrected on 2026-12-09:* a stolen GitHub account can use that key through a modified workflow, because it is a repository secret (A15 of the [security review](../SECURITY_REVIEW.md), open). If the key leaks, the release workflow and the app need a new key; a key list in the app that allows rotation is left for later.
 - On Android the trust stays where it is today: the APK signing key.
 - The `cloud` build gains `REQUEST_INSTALL_PACKAGES`, and the app contacts GitHub, which the user agreed to; the `offline` build gains nothing.
 - The release workflow gains a manifest, its signature and the `update-channel` branch it writes; older versions ignore them.

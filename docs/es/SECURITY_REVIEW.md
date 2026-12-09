@@ -2,7 +2,7 @@
 
 [English](../SECURITY_REVIEW.md) | [Español](SECURITY_REVIEW.md)
 
-Aquí se guardan dos revisiones. La primera es la revisión final antes de la 1.0 de Android (paso B3 de la hoja de ruta y la parte de código del paso Z), hecha el 2026-10-18 sobre la versión 0.33.3; los arreglos que provocó están en la 0.33.4 a la 0.33.11. La segunda, la [revisión del cliente de escritorio](#revisión-del-escritorio-2026-10-27), cubre lo que vino después.
+Aquí se guardan tres revisiones. La primera es la revisión final antes de la 1.0 de Android (paso B3 de la hoja de ruta y la parte de código del paso Z), hecha el 2026-10-18 sobre la versión 0.33.3; los arreglos que provocó están en la 0.33.4 a la 0.33.11. La segunda, la [revisión del cliente de escritorio](#revisión-del-escritorio-2026-10-27), cubre lo que vino después, y la tercera, la [revisión de los códigos de doble factor y de las actualizaciones](#revisión-de-los-códigos-de-doble-factor-y-de-las-actualizaciones-2026-12-09), lo que vino tras ella.
 
 ## Alcance y método
 
@@ -94,6 +94,48 @@ Hecha sobre la versión 1.11.2; los arreglos están en la 1.11.2 y la 1.11.3.
 
 El bloqueo con Win+L y al suspender, el desbloqueo rápido en un equipo sin Windows Hello (la opción debe quedar oculta) y un MSI instalado sobre otro anterior.
 
+## Revisión de los códigos de doble factor y de las actualizaciones (2026-12-09)
+
+Hecha sobre la versión 1.20.0; los arreglos están en la 1.20.1. Cierra la parte de seguridad del paso 7 del plan de doble factor y del paso 5 del plan de actualizaciones automáticas.
+
+- **Alcance:** el código de doble factor de la 1.17.0 a la 1.20.0 (`Totp`, `TotpEdit`, `AuthenticatorMigration`, `AuthenticatorImport` y `AuthenticatorMatch` en `core/vault`; `core/qr`; las secciones de código de los dos editores, el escáner de cámara y las dos pantallas de importación) y las actualizaciones automáticas de la 1.12.0 a la 1.14.0 (`core/update`, `platform/update`, la instalación en Windows, el instalador de Android `cloud` y el trabajo de publicación del flujo de publicación).
+- **Cómo:** el mismo método de arriba, siguiendo el camino del secreto desde donde entra (pegar, escribir, imagen, cámara, exportación) hasta la bóveda, y el de la actualización desde el canal hasta el instalador.
+- **Quién:** el mismo modelo de IA (Claude Opus) para el titular; tampoco es **una revisión independiente**.
+
+### Hallazgos corregidos
+
+| # | Gravedad | Área | Hallazgo | Corregido en |
+| --- | --- | --- | --- | --- |
+| R12 | Media | Importación (escritorio) | El diálogo de importación se cerraba aunque la bóveda rechazara el guardado porque había otro en marcha: las elecciones se perdían sin aviso, y el usuario podía borrar después los códigos de Google Authenticator creyéndolos a salvo. Ahora se queda abierto, como el editor de entradas. | 1.20.1 |
+| R13 | Baja | Imagen (escritorio) | *Abrir imagen…* decodificaba toda la imagen antes de mirar su tamaño, así que un archivo pequeño que declara una imagen enorme podía agotar la memoria y cerrar la app. Ahora el tamaño se lee primero de la cabecera, con una prueba. | 1.20.1 |
+| R14 | Baja | Cámara (Android) | La vista del escáner usaba un `SurfaceView`, una capa aparte que las versiones antiguas de Android no siempre cubren con `FLAG_SECURE`, así que una captura de pantalla podía mostrar el código QR, que es el secreto. Ahora usa un `TextureView`, dibujado dentro de la ventana protegida. | 1.20.1 |
+| R15 | Baja | Lector de la exportación | La exportación decodificada, que lleva todos los secretos en claro, y los secretos de las cuentas omitidas o de un lote rechazado se quedaban en memoria sin ponerse a cero. Ahora se ponen a cero; el texto del enlace en sí no se puede (A13). | 1.20.1 |
+| R16 | Baja | Salir del escritorio | El hilo de la bóveda es de tipo daemon, así que cerrar la ventana, o el reinicio que instala una actualización, justo después de un cambio podía acabar el proceso antes de que empezara el guardado de ese cambio, y el cambio se perdía (un guardado ya en marcha lo recupera el guardado seguro). Ahora, al salir, se espera hasta 30 segundos al trabajo en cola. | 1.20.1 |
+
+### Riesgos aceptados y puntos abiertos
+
+| # | Gravedad | Punto | Decisión |
+| --- | --- | --- | --- |
+| A13 | Baja | Un secreto de doble factor pasa por texto que la JVM no puede borrar: el enlace pegado, el texto de un código QR, el campo Base32 y el campo `otp` de la entrada, como cualquier valor de campo. | Aceptado, por los motivos y con los límites de A8 y T3. |
+| A14 | Info | Un enlace `otpauth` pegado puede quedarse en el historial del portapapeles (Win+V en Windows, el historial de algunos teclados de Android): KeyNexa vacía el portapapeles actual, pero no llega al historial. | Aceptado: escanear o abrir una imagen evita el portapapeles. |
+| A15 | Media | La clave de actualizaciones (`UPDATE_SIGNING_KEY`) y el almacén de la clave de firma del APK son secretos del repositorio en GitHub Actions. Quien se haga con la cuenta de GitHub, o con cualquier token que pueda cambiar los flujos, puede subir un tag con un flujo de publicación modificado y firmar lo que quiera con los dos. El ADR-0015 decía que una cuenta robada no bastaba para hacer llegar una actualización; era demasiado: la clave de actualizaciones protege frente a un archivo de la publicación sustituido, una descarga manipulada y una red hostil, no frente a la cuenta. | **Abierto, decide el titular:** (a) aceptarlo, proteger la cuenta (un segundo factor físico, ningún token con el permiso `workflow`) y dejar corregido el ADR-0015 (hecho en la 1.20.1); o (b) firmar el manifiesto a mano en el ordenador del titular en cada publicación, sin que la clave esté nunca en GitHub, para que una cuenta robada no pueda hacer llegar una actualización de Windows (Android seguiría dependiendo del secreto del almacén de claves). |
+| A16 | Info | Un manifiesto no caduca, así que quien controle el canal de actualizaciones puede seguir sirviendo el último firmado y dejar a los usuarios en una versión vieja sin que se note; lo más antiguo se rechaza. | Aceptado: la página de publicaciones sigue mostrando las versiones nuevas. |
+| A17 | Info | Una descarga tiene un límite de tiempo para cada lectura, pero no uno total, así que un servidor lento puede alargarla; su tamaño está acotado. | Aceptado. |
+
+### Comprobado sin hallazgos
+
+- **Núcleo del doble factor:** vectores del RFC 6238; el `toString` de cada resultado oculta secretos, cuentas y códigos; la lectura nunca lanza excepciones; guardar deja un solo campo `otp` protegido y quita los otros formatos; los códigos y el historial siguen el guardado normal.
+- **Lector de la exportación:** un lector de protobuf estricto, escrito a mano, con límites para el enlace, los datos decodificados, las cuentas, los secretos y los nombres; un mensaje anidado no puede leer fuera de su campo; se comprueban los varints, los números de campo y los tipos de cable; pruebas de fuzz y de truncado.
+- **Imágenes y cámara:** el tamaño se comprueba antes de reservar los píxeles (Android reduce una imagen grande al decodificarla); los píxeles y los fotogramas de la cámara se ponen a cero tras usarlos y nada llega al disco; `CAMERA` se pide solo al pulsar *Escanear*, y el escáner se para con el primer código válido; la compilación `offline` sigue sin `INTERNET`.
+- **Importación:** no se escribe nada hasta que el usuario confirma, todo va en un solo guardado, un código distinto ya existente pide confirmación, y los secretos se ponen a cero al cerrar la pantalla; el guardado aplica el cambio en el acto, así que ponerlos a cero no puede alcanzar una escritura pendiente.
+- **Portapapeles y registros:** un enlace pegado se borra si sigue ahí; nada de este código escribe registros.
+- **Actualizaciones:** la firma se comprueba antes de leer el manifiesto; un lector de manifiestos estricto; solo se ofrecen versiones más nuevas, y se rechaza lo que sea más antiguo que la versión más alta vista; solo HTTPS, con cada redirección comprobada contra los servidores de GitHub; límites de tamaño; el SHA-256 se comprueba tras la descarga y otra vez antes de instalar; `msiexec` desde la carpeta del sistema, sin consola; en Android el receptor del resultado no se exporta, el intent pendiente es explícito, y se comparan el nombre del paquete, la versión y los certificados de firma antes del instalador del sistema, que los vuelve a comprobar; la clave pública del flujo coincide con la de la app; el archivo de la clave se borra al final del trabajo, también si falla.
+
+### Pendiente de comprobar a mano
+
+- Códigos de doble factor en el móvil: el editor de Android (1.19.0), la importación (1.20.0), un código QR denso y una captura de pantalla con el escáner abierto, que debe salir negra.
+- Actualizaciones de punta a punta: una versión instalada que ofrece e instala la siguiente en Windows y en Android, incluida una instalación con un guardado en cola.
+
 ## Veredicto
 
-No queda abierto ningún hallazgo de gravedad alta en ninguna de las dos revisiones. La 1.0 de Android salió tras la primera. Para que el escritorio deje de ser una versión preliminar: las comprobaciones a mano de arriba, la decisión D9, lo que queda de A8 y la revisión independiente que pide la hoja de ruta (otro modelo o una persona), que ninguna de las dos es.
+No queda abierto ningún hallazgo de gravedad alta en ninguna de las tres revisiones. La 1.0 de Android salió tras la primera. El punto A15 espera la decisión del titular. Para que el escritorio deje de ser una versión preliminar: las comprobaciones a mano de arriba, la decisión D9, lo que queda de A8 y la revisión independiente que pide la hoja de ruta (otro modelo o una persona), que ninguna de estas revisiones es.

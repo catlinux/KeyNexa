@@ -80,6 +80,8 @@ import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.UnsupportedFlavorException
+import java.awt.image.BufferedImage
+import java.io.File
 import java.io.IOException
 import java.time.Instant
 import javax.imageio.ImageIO
@@ -497,7 +499,7 @@ internal fun decodeQrImage(parent: Frame): QrImageText {
     if (file.length() > MAX_IMAGE_BYTES) return QrImageText.Failed
     val image =
         try {
-            ImageIO.read(file)
+            readBoundedImage(file)
         } catch (failure: IOException) {
             null
         } catch (failure: RuntimeException) {
@@ -505,12 +507,32 @@ internal fun decodeQrImage(parent: Frame): QrImageText {
         } ?: return QrImageText.Failed
     val width = image.width
     val height = image.height
-    if (width > QrDecoder.MAX_SIDE || height > QrDecoder.MAX_SIDE) return QrImageText.Failed
     val pixels = IntArray(width * height)
     image.getRGB(0, 0, width, height, pixels, 0, width)
     val text = QrDecoder.decodeArgb(pixels, width, height)
     pixels.fill(0)
     return if (text == null) QrImageText.NoCode else QrImageText.Text(text)
+}
+
+/**
+ * The first picture in [file], or null when it is not one or is larger than the decoder takes. The size is read from
+ * the header before any pixel is decoded, so a small file that declares a huge picture cannot exhaust the memory.
+ */
+@Suppress("ReturnCount")
+internal fun readBoundedImage(file: File): BufferedImage? {
+    val input = ImageIO.createImageInputStream(file) ?: return null
+    input.use {
+        val reader = ImageIO.getImageReaders(input).asSequence().firstOrNull() ?: return null
+        try {
+            reader.setInput(input, true, true)
+            val width = reader.getWidth(0)
+            val height = reader.getHeight(0)
+            if (width !in 1..QrDecoder.MAX_SIDE || height !in 1..QrDecoder.MAX_SIDE) return null
+            return reader.read(0)
+        } finally {
+            reader.dispose()
+        }
+    }
 }
 
 /** What the text of a QR code is: a two-factor code, an export from another app, or something else. */

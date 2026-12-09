@@ -113,8 +113,13 @@ private fun parseMigration(uri: String): MigrationResult {
     val query = migrationQueryOf(uri) ?: return invalid(MigrationInvalid.NOT_MIGRATION_URI)
     val data = dataParameterOf(query) ?: return invalid(MigrationInvalid.MALFORMED)
     val decoded = decodeData(data) ?: return invalid(MigrationInvalid.BAD_BASE64)
-    if (decoded.size > MAX_DATA_BYTES) return invalid(MigrationInvalid.TOO_LARGE)
-    return readPayload(decoded)
+    // The decoded message holds every secret of the export in clear; the accounts keep their own copies.
+    try {
+        if (decoded.size > MAX_DATA_BYTES) return invalid(MigrationInvalid.TOO_LARGE)
+        return readPayload(decoded)
+    } finally {
+        decoded.fill(0)
+    }
 }
 
 private fun invalid(reason: MigrationInvalid): MigrationResult = MigrationResult.Invalid(reason)
@@ -161,7 +166,14 @@ private fun dataParameterOf(query: String): String? {
 }
 
 /** The Base64 bytes of [text] after the URI escapes, or null when either step is invalid. */
-private fun decodeData(text: String): ByteArray? = percentDecode(text)?.let(::decodeBase64)
+private fun decodeData(text: String): ByteArray? {
+    val unescaped = percentDecode(text) ?: return null
+    return try {
+        decodeBase64(unescaped)
+    } finally {
+        unescaped.fill(0)
+    }
+}
 
 /** Declared strict on purpose: a `%` that does not start a two-digit hex escape rejects the whole URI. */
 private fun percentDecode(text: String): ByteArray? {
@@ -221,10 +233,24 @@ private fun decodeBase64(bytes: ByteArray): ByteArray? {
     }
 }
 
-@Suppress("ReturnCount")
+/** The batch in [bytes]; when the batch is rejected, the secrets of the accounts read so far are zeroed. */
 private fun readPayload(bytes: ByteArray): MigrationResult {
-    val reader = ProtoReader(bytes, 0, bytes.size)
     val accounts = ArrayList<MigratedAccount>()
+    var result: MigrationResult? = null
+    try {
+        result = readAccounts(bytes, accounts)
+        return result
+    } finally {
+        if (result !is MigrationResult.Ok) accounts.forEach { it.config?.secret?.fill(0) }
+    }
+}
+
+@Suppress("ReturnCount")
+private fun readAccounts(
+    bytes: ByteArray,
+    accounts: MutableList<MigratedAccount>,
+): MigrationResult {
+    val reader = ProtoReader(bytes, 0, bytes.size)
     var batchSize: Int? = null
     var batchIndex: Int? = null
     var batchId: Int? = null
@@ -267,41 +293,48 @@ private fun readAccount(reader: ProtoReader): MigratedAccount {
     var algorithm = ALGORITHM_UNSPECIFIED
     var digits = DIGITS_UNSPECIFIED
     var type = TYPE_UNSPECIFIED
-    while (reader.hasRemaining()) {
-        val key = reader.readVarint()
-        val field = fieldOf(key)
-        val wire = wireOf(key)
-        when (field) {
-            ACCOUNT_SECRET_FIELD -> {
-                requireWire(wire, WIRE_LENGTH_DELIMITED)
-                secret = reader.readBytes()
+    // A broken account still drops the secret it already read, zeroed.
+    try {
+        while (reader.hasRemaining()) {
+            val key = reader.readVarint()
+            val field = fieldOf(key)
+            val wire = wireOf(key)
+            when (field) {
+                ACCOUNT_SECRET_FIELD -> {
+                    requireWire(wire, WIRE_LENGTH_DELIMITED)
+                    secret?.fill(0)
+                    secret = reader.readBytes()
+                }
+                ACCOUNT_NAME_FIELD -> {
+                    requireWire(wire, WIRE_LENGTH_DELIMITED)
+                    name = readText(reader.readBytes())
+                }
+                ACCOUNT_ISSUER_FIELD -> {
+                    requireWire(wire, WIRE_LENGTH_DELIMITED)
+                    issuer = readText(reader.readBytes())
+                }
+                ACCOUNT_ALGORITHM_FIELD -> {
+                    requireWire(wire, WIRE_VARINT)
+                    algorithm = reader.readVarint()
+                }
+                ACCOUNT_DIGITS_FIELD -> {
+                    requireWire(wire, WIRE_VARINT)
+                    digits = reader.readVarint()
+                }
+                ACCOUNT_TYPE_FIELD -> {
+                    requireWire(wire, WIRE_VARINT)
+                    type = reader.readVarint()
+                }
+                ACCOUNT_COUNTER_FIELD -> {
+                    requireWire(wire, WIRE_VARINT)
+                    reader.readVarint()
+                }
+                else -> skipUnknown(reader, wire)
             }
-            ACCOUNT_NAME_FIELD -> {
-                requireWire(wire, WIRE_LENGTH_DELIMITED)
-                name = readText(reader.readBytes())
-            }
-            ACCOUNT_ISSUER_FIELD -> {
-                requireWire(wire, WIRE_LENGTH_DELIMITED)
-                issuer = readText(reader.readBytes())
-            }
-            ACCOUNT_ALGORITHM_FIELD -> {
-                requireWire(wire, WIRE_VARINT)
-                algorithm = reader.readVarint()
-            }
-            ACCOUNT_DIGITS_FIELD -> {
-                requireWire(wire, WIRE_VARINT)
-                digits = reader.readVarint()
-            }
-            ACCOUNT_TYPE_FIELD -> {
-                requireWire(wire, WIRE_VARINT)
-                type = reader.readVarint()
-            }
-            ACCOUNT_COUNTER_FIELD -> {
-                requireWire(wire, WIRE_VARINT)
-                reader.readVarint()
-            }
-            else -> skipUnknown(reader, wire)
         }
+    } catch (failure: MalformedPayload) {
+        secret?.fill(0)
+        throw failure
     }
     return migratedAccount(secret, name, issuer, algorithm, digits, type)
 }
@@ -319,6 +352,8 @@ private fun migratedAccount(
     val reason = unsupportedReason(secret, algorithm, digits, type)
     val config = if (reason == null) configOf(secret, algorithm, digits, resolvedIssuer) else null
     val unsupported = reason ?: if (config == null) MigrationUnsupported.BAD_SECRET else null
+    // An account that cannot be used keeps no secret.
+    if (config == null) secret?.fill(0)
     return MigratedAccount(config, resolvedIssuer, resolvedAccount, unsupported)
 }
 

@@ -33,7 +33,7 @@ Restricciones:
 
 1. **Solo avisar:** consultar las publicaciones y mostrar «Hay una versión X» con un enlace. Es segura y sencilla, pero el usuario sigue descargando e instalando a mano, y no comprueba nada.
 2. **Descargar y comprobar el SHA-256 publicado.** El hash sale de la misma publicación que el archivo, así que solo demuestra la transferencia, que ya protege HTTPS. Frente a la amenaza 1 no aporta nada.
-3. **Descargar y comprobar una firma hecha con una clave de actualizaciones de KeyNexa cuya parte pública va dentro de la app.** El flujo de publicación firma con Ed25519 un pequeño manifiesto (la versión y el SHA-256 de cada archivo); la app comprueba la firma, luego el hash, y entonces instala. Una cuenta de GitHub robada ya no basta para publicar una actualización: también hace falta la clave privada. Ed25519 está en la JCA desde Java 15, así que el escritorio no necesita ninguna dependencia nueva.
+3. **Descargar y comprobar una firma hecha con una clave de actualizaciones de KeyNexa cuya parte pública va dentro de la app.** El flujo de publicación firma con Ed25519 un pequeño manifiesto (la versión y el SHA-256 de cada archivo); la app comprueba la firma, luego el hash, y entonces instala. Esto protege frente a un archivo de la publicación sustituido, una descarga manipulada y una red hostil. *Corregido el 2026-12-09:* no detiene una cuenta de GitHub robada, porque la clave privada es un secreto del repositorio que puede usar cualquier ejecución del flujo con un tag (A15 de la [revisión de seguridad](../SECURITY_REVIEW.md)). Ed25519 está en la JCA desde Java 15, así que el escritorio no necesita ninguna dependencia nueva.
 4. **Apoyarse en la firma de la plataforma.** En Android el sistema ya rechaza una actualización que no esté firmada con la clave de la app instalada, que es la misma clave que usa la publicación. En Windows no hay nada equivalente hasta que el MSI tenga firma de código (D9).
 
 ## Decisión
@@ -59,7 +59,7 @@ La opción 3 en Windows, la opción 4 en Android y la opción 1 para la compilac
 
 ## Consecuencias
 
-- Una cuenta de GitHub robada no basta para hacer llegar una actualización a los usuarios de Windows: también hace falta la clave de actualizaciones. Si la clave se filtra, el flujo de publicación y la app necesitan una clave nueva; una lista de claves en la app que permita rotarlas queda para más adelante.
+- Un archivo de la publicación sustituido, una descarga manipulada o una red hostil no bastan para hacer llegar una actualización a los usuarios de Windows: también haría falta la clave de actualizaciones. *Corregido el 2026-12-09:* una cuenta de GitHub robada puede usar esa clave con un flujo modificado, porque es un secreto del repositorio (A15 de la [revisión de seguridad](../SECURITY_REVIEW.md), abierto). Si la clave se filtra, el flujo de publicación y la app necesitan una clave nueva; una lista de claves en la app que permita rotarlas queda para más adelante.
 - En Android la confianza sigue donde está hoy: la clave de firma del APK.
 - La compilación `cloud` gana `REQUEST_INSTALL_PACKAGES`, y la app contacta con GitHub, algo que el usuario ha aceptado; la compilación `offline` no gana nada.
 - El flujo de publicación gana un manifiesto, su firma y la rama `update-channel` que escribe; las versiones anteriores los ignoran.

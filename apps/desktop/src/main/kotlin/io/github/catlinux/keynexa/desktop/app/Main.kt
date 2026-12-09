@@ -348,6 +348,7 @@ private fun ApplicationScope.KeyNexaWindow(
         container.clipboard.clearNow()
         container.clipboard.close()
         session.lock()
+        container.finishVaultWork()
         lock.close()
         exitApplication()
     }

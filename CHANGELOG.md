@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.1] - 2026-12-09
+
+### Fixed
+
+- Desktop: the *Import codes* dialog no longer closes when the vault refuses the save because another save is running; the choices stay on screen instead of being lost without a word.
+- Desktop: *Open image…* reads the size of a picture from its header before decoding it, so a small file that declares a huge picture can no longer exhaust the memory and close the app.
+- Desktop: closing the app, also to install an update, waits up to 30 seconds for a save that is still queued, so an edit made just before is not lost.
+- Android: the camera preview of the QR scanner is drawn inside the protected window, so screen captures cannot show the code on older Android versions either.
+- Core: the reader of Google Authenticator exports zeroes the decoded export and the secrets of the accounts it does not keep.
+
+### Security
+
+- Review of the two-factor codes and of the automatic updates (2026-12-09): findings R12 to R16 fixed here, accepted risks and open points A13 to A17 in the [security review](docs/SECURITY_REVIEW.md); threat T30 added to the [threat model](docs/THREAT_MODEL.md); [ADR-0015](docs/decisions/0015-automatic-updates.md) corrected: the update key does not protect against a stolen GitHub account (A15, open).
+
 ## [1.20.0] - 2026-11-04
 
 ### Added

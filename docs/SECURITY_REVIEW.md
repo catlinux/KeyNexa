@@ -2,7 +2,7 @@
 
 [English](SECURITY_REVIEW.md) | [Español](es/SECURITY_REVIEW.md)
 
-Two reviews are kept here. The first is the final review before the Android 1.0 (step B3 of the roadmap and the code part of step Z), done on 2026-10-18 on version 0.33.3; the fixes it led to are in 0.33.4 to 0.33.11. The second, [review of the desktop client](#desktop-review-2026-10-27), covers what came after it.
+Three reviews are kept here. The first is the final review before the Android 1.0 (step B3 of the roadmap and the code part of step Z), done on 2026-10-18 on version 0.33.3; the fixes it led to are in 0.33.4 to 0.33.11. The second, [review of the desktop client](#desktop-review-2026-10-27), covers what came after it, and the third, [review of the two-factor codes and the updates](#two-factor-codes-and-updates-review-2026-12-09), what came after that.
 
 ## Scope and method
 
@@ -94,6 +94,48 @@ Done on version 1.11.2; the fixes are in 1.11.2 and 1.11.3.
 
 Locking on Win+L and on suspend, the quick unlock on a machine without Windows Hello (the option must stay hidden), and an MSI installed over an earlier one.
 
+## Two-factor codes and updates review (2026-12-09)
+
+Done on version 1.20.0; the fixes are in 1.20.1. It closes the security part of step 7 of the two-factor plan and step 5 of the automatic-updates plan.
+
+- **Scope:** the two-factor code of 1.17.0 to 1.20.0 (`Totp`, `TotpEdit`, `AuthenticatorMigration`, `AuthenticatorImport` and `AuthenticatorMatch` in `core/vault`; `core/qr`; the code sections of both editors, the camera scanner and both import screens) and the automatic updates of 1.12.0 to 1.14.0 (`core/update`, `platform/update`, the Windows install, the Android `cloud` installer and the publish job of the release workflow).
+- **How:** the same method as above, with the secret's path followed from where it enters (paste, typing, picture, camera, export) to the vault, and the update's path from the channel to the installer.
+- **Who:** the same AI model (Claude Opus) for the owner; again **not an independent review**.
+
+### Findings fixed
+
+| # | Severity | Area | Finding | Fixed in |
+| --- | --- | --- | --- | --- |
+| R12 | Medium | Import (desktop) | The import dialog closed even when the vault refused the save because another save was running: the choices were lost without a word, and the user could then delete the codes from Google Authenticator believing they were safe. It now stays open, as the entry editor does. | 1.20.1 |
+| R13 | Low | Picture (desktop) | *Open image…* decoded the whole picture before checking its size, so a small file that declares a huge picture could exhaust the memory and close the app. The size is now read from the header first, with a test. | 1.20.1 |
+| R14 | Low | Camera (Android) | The scanner preview used a `SurfaceView`, a separate layer that older Android versions do not always cover with `FLAG_SECURE`, so a screen capture could show the QR code, which is the secret. It now uses a `TextureView`, drawn inside the protected window. | 1.20.1 |
+| R15 | Low | Export reader | The decoded export, which holds every secret in clear, and the secrets of skipped accounts or of a rejected batch stayed in memory without being zeroed. They are zeroed now; the text of the link itself cannot be (A13). | 1.20.1 |
+| R16 | Low | Leaving the desktop | The vault thread is a daemon, so closing the window, or the restart that installs an update, right after an edit could end the process before that edit's save started, and the edit was lost (a save already running is recovered by the safe-save pipeline). Leaving now waits up to 30 seconds for the queued work. | 1.20.1 |
+
+### Accepted risks and open points
+
+| # | Severity | Point | Decision |
+| --- | --- | --- | --- |
+| A13 | Low | A two-factor secret passes through text the JVM cannot wipe: the pasted link, the text of a QR code, the Base32 field, and the entry's `otp` field, like any field value. | Accepted, for the reasons and with the limits of A8 and T3. |
+| A14 | Info | A pasted `otpauth` link can stay in the clipboard history (Win+V on Windows, the history of some Android keyboards): KeyNexa empties the current clipboard but cannot reach the history. | Accepted: scanning or opening a picture avoids the clipboard. |
+| A15 | Medium | The update key (`UPDATE_SIGNING_KEY`) and the APK signing keystore are repository secrets of GitHub Actions. Whoever takes over the GitHub account, or any token allowed to change workflows, can push a tag with a modified release workflow and sign anything with both. ADR-0015 claimed that a stolen account alone could not deliver an update; that was too strong: the update key protects against a replaced release file, a tampered download and a hostile network, not against the account. | **Open, the owner decides:** (a) accept it, protect the account (a hardware second factor, no tokens with the `workflow` scope) and keep ADR-0015 corrected (done in 1.20.1); or (b) sign the manifest by hand on the owner's computer at each release, with the key never in GitHub, so a stolen account cannot deliver a Windows update (Android would still rest on the keystore secret). |
+| A16 | Info | A manifest has no expiry, so whoever controls the update channel can keep serving the last signed one and hold users on an old version without notice; anything older is refused. | Accepted: the releases page still shows newer versions. |
+| A17 | Info | A download has a time limit for each read but none in total, so a slow server can keep it going; its size is bounded. | Accepted. |
+
+### Checked without findings
+
+- **Two-factor core:** RFC 6238 vectors; the `toString` of every result hides secrets, accounts and codes; reading never throws; saving leaves a single protected `otp` field and removes the other formats; codes and history follow the normal save.
+- **Export reader:** a strict, hand-written protobuf reader with limits on the link, the decoded data, the accounts, the secrets and the names; nested messages cannot read outside their field; varints, field numbers and wire types are checked; fuzz and truncation tests.
+- **Pictures and camera:** the size is checked before pixels are allocated (Android shrinks a large picture while decoding); pixels and camera frames are zeroed after use and nothing reaches the disk; `CAMERA` is asked only when *Scan* is pressed, and the scanner stops at the first valid code; the `offline` build still has no `INTERNET`.
+- **Import:** nothing is written until the user confirms, everything goes in one save, a different existing code asks first, and the secrets are zeroed when the screen closes; the save runs the change at once, so zeroing cannot reach a pending write.
+- **Clipboard and logging:** a pasted link is cleared if it is still there; nothing in this code logs.
+- **Updates:** the signature is checked before the manifest is read; a strict manifest parser; only newer versions are offered, and anything older than the highest version seen is refused; HTTPS only, each redirect checked against GitHub's hosts; size limits; the SHA-256 is checked after the download and again before installing; `msiexec` from the system folder, without a shell; on Android the result receiver is not exported, the pending intent is explicit, and the package name, the version and the signing certificates are compared before the system installer, which checks them again; the public key in the workflow matches the app's; the key file is removed at the end of the job, also on failure.
+
+### Still to check by hand
+
+- Two-factor codes on the phone: the Android editor (1.19.0), the import (1.20.0), a dense QR code, and a screen capture with the scanner open, which must come out black.
+- Updates end to end: an installed release offering and installing the next one on Windows and on Android, including an install while a save is queued.
+
 ## Verdict
 
-No high-severity finding is open in either review. The Android 1.0 shipped after the first one. For the desktop to leave pre-release: the hand checks above, decision D9, A8's follow-up, and the independent review the roadmap asks for (another model or a person), which neither review is.
+No high-severity finding is open in any of the three reviews. The Android 1.0 shipped after the first one. Point A15 waits for the owner's decision. For the desktop to leave pre-release: the hand checks above, decision D9, A8's follow-up, and the independent review the roadmap asks for (another model or a person), which none of these reviews is.

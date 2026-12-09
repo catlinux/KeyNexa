@@ -119,7 +119,13 @@ private fun CameraPreview(onCode: (String) -> Boolean) {
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
-            val view = PreviewView(viewContext).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+            val view =
+                PreviewView(viewContext).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                    // A TextureView draws inside the window, so FLAG_SECURE also hides the code in the preview; the
+                    // default SurfaceView is a separate layer that older Android versions do not always cover.
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                }
             val mainExecutor = ContextCompat.getMainExecutor(viewContext)
             val future = ProcessCameraProvider.getInstance(viewContext)
             future.addListener(

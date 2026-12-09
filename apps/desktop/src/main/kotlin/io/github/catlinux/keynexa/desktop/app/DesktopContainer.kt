@@ -39,7 +39,9 @@ import io.github.catlinux.keynexa.windows.WindowsDirs
 import io.github.catlinux.keynexa.windows.WindowsHello
 import io.github.catlinux.keynexa.windows.WindowsSystemEvents
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Builds and holds the desktop app's long-lived objects. Private data lives under the Windows data folder. */
 class DesktopContainer {
@@ -101,6 +103,27 @@ class DesktopContainer {
 
     private val settingsStore: DesktopSettingsStore
 
+    // A daemon thread, so a stuck task cannot keep the process alive; [finishVaultWork] waits for it on the way out.
+    private val worker =
+        Executors.newSingleThreadExecutor { task ->
+            Thread(task, "keynexa-vault").apply { isDaemon = true }
+        }
+
+    /**
+     * Waits, at most [timeoutMillis], until the vault thread has run everything queued before this call: a save that
+     * has not started yet, or the lock. Called on the way out, so leaving the app (also to install an update) does not
+     * drop an edit whose save is still waiting in the queue.
+     */
+    fun finishVaultWork(timeoutMillis: Long = VAULT_WORK_TIMEOUT_MILLIS) {
+        val done = CountDownLatch(1)
+        worker.execute { done.countDown() }
+        try {
+            done.await(timeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
     /** Stores what [change] answers and publishes it, so the interface follows the new settings. */
     fun updateSettings(change: (DesktopSettings) -> DesktopSettings) {
         val updated = change(settings)
@@ -131,10 +154,6 @@ class DesktopContainer {
             )
         cloudSync = DesktopCloudSync(stores = cloud.stores)
         val keeper = KeePassMerger()
-        val worker =
-            Executors.newSingleThreadExecutor { task ->
-                Thread(task, "keynexa-vault").apply { isDaemon = true }
-            }
         session =
             VaultSession(
                 storage = storage,
@@ -156,5 +175,10 @@ class DesktopContainer {
                     cloudSync.trigger(it, syncLocal())
                 },
             )
+    }
+
+    private companion object {
+        /** Enough for a save with a slow key derivation and a read back on a slow disk. */
+        const val VAULT_WORK_TIMEOUT_MILLIS = 30_000L
     }
 }

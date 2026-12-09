@@ -6,6 +6,20 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.1] - 2026-12-09
+
+### Corregido
+
+- Escritorio: el diálogo *Importar códigos* ya no se cierra cuando la bóveda rechaza el guardado porque hay otro en marcha; las elecciones se quedan en pantalla en lugar de perderse sin aviso.
+- Escritorio: *Abrir imagen…* lee el tamaño de la imagen de su cabecera antes de decodificarla, así que un archivo pequeño que declara una imagen enorme ya no puede agotar la memoria y cerrar la app.
+- Escritorio: al cerrar la app, también para instalar una actualización, se espera hasta 30 segundos a un guardado que aún está en cola, para no perder un cambio hecho justo antes.
+- Android: la vista de la cámara del escáner de QR se dibuja dentro de la ventana protegida, así que las capturas de pantalla tampoco pueden mostrar el código en versiones antiguas de Android.
+- Núcleo: el lector de las exportaciones de Google Authenticator pone a cero la exportación decodificada y los secretos de las cuentas que no conserva.
+
+### Seguridad
+
+- Revisión de los códigos de doble factor y de las actualizaciones automáticas (2026-12-09): hallazgos R12 a R16 corregidos aquí, riesgos aceptados y puntos abiertos A13 a A17 en la [revisión de seguridad](SECURITY_REVIEW.md); amenaza T30 añadida al [modelo de amenazas](THREAT_MODEL.md); [ADR-0015](decisions/0015-automatic-updates.md) corregido: la clave de actualizaciones no protege frente a una cuenta de GitHub robada (A15, abierto).
+
 ## [1.20.0] - 2026-11-04
 
 ### Añadido
