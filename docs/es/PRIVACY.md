@@ -34,10 +34,12 @@ KeyNexa es local-first: tu bóveda es un archivo que te pertenece. El proyecto n
 
 - Las credenciales de la nube que configures, cifradas con una clave AES-256-GCM no exportable del Android Keystore, en almacenamiento privado de la aplicación excluido de la copia de seguridad de Android.
 - Un número de versión que registra que aceptaste el texto del consentimiento. No se guarda nada más sobre ti.
+- Si activas *Códigos con huella* para una bóveda, una copia cifrada solo con los códigos de doble factor de esa bóveda (sin contraseñas ni otros datos), cifrada con una clave del Android Keystore que pide la huella en cada uso, en almacenamiento privado de la aplicación excluido de la copia de seguridad de Android.
 
 ## Cómo borrarlo
 
 - **Desconectar y borrar**, en Ajustes, borra las credenciales de la nube y la marca del consentimiento de este dispositivo. Las copias ya subidas no las borra KeyNexa: bórralas desde el propio servicio en la nube.
+- Desactivar *Códigos con huella* en Ajustes borra la copia de los códigos y su clave.
 - Desinstalar KeyNexa elimina todos sus datos privados, incluidas las credenciales cifradas y la marca del consentimiento.
 
 ## Contacto

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.app.R
+import io.github.catlinux.keynexa.app.security.CodesCopyProblem
 import io.github.catlinux.keynexa.app.settings.SettingsValues
 import io.github.catlinux.keynexa.app.settings.ThemeMode
 import io.github.catlinux.keynexa.session.CloudBackupSource
@@ -99,6 +100,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     cloudSource: CloudBackupSource? = null,
     syncLocal: SyncLocal? = null,
+    codesAvailable: Boolean = false,
+    codesEnabled: Boolean = false,
+    onCodesEnabledChange: (Boolean) -> Unit = {},
+    codesProblem: CodesCopyProblem? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -176,6 +181,20 @@ fun SettingsScreen(
                         )
                     }
                     SettingsNote(textRes = R.string.settings_biometric_note)
+                }
+                if (codesAvailable) {
+                    SettingsCard(titleRes = R.string.settings_section_codes) {
+                        SwitchSetting(
+                            label = stringResource(R.string.settings_codes_switch),
+                            checked = codesEnabled,
+                            onCheckedChange = onCodesEnabledChange,
+                            description = stringResource(R.string.settings_codes_help),
+                        )
+                        codesProblem?.let {
+                            SettingsDivider()
+                            CodesProblemText(problem = it)
+                        }
+                    }
                 }
                 SettingsCard(titleRes = R.string.settings_section_sync) {
                     SettingsLabel(textRes = R.string.settings_sync_warn)
@@ -447,6 +466,34 @@ private fun clipboardLabel(seconds: Int): String =
     } else {
         pluralStringResource(R.plurals.settings_seconds, seconds, seconds)
     }
+
+/** Why the copy of the codes could not be used, in a line that never shows a value from the vault. */
+@Composable
+private fun CodesProblemText(
+    problem: CodesCopyProblem,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text =
+            stringResource(
+                when (problem) {
+                    CodesCopyProblem.KeyUnavailable -> R.string.settings_codes_problem_key
+                    CodesCopyProblem.WriteFailed -> R.string.settings_codes_problem_write
+                },
+            ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    start = CardPaddingHorizontal,
+                    end = CardPaddingHorizontal,
+                    top = RowPaddingVertical,
+                    bottom = RowPaddingVertical,
+                ),
+    )
+}
 
 /** The word each theme choice is shown with. */
 @Composable

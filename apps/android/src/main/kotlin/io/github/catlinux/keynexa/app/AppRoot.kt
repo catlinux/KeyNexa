@@ -416,6 +416,40 @@ fun AppRoot(container: AppContainer) {
     actions.notice?.let { HomeNoticeDialog(it, onDismiss = actions::dismissNotice) }
 }
 
+/** The settings screen, with the codes copy of the open vault when the device has a strong biometric. */
+@Composable
+private fun Settings(
+    container: AppContainer,
+    state: SessionState,
+    onBack: () -> Unit,
+) {
+    val open = state as? SessionState.Open
+    val location = open?.vault?.location?.value
+    // The switch starts from what is stored and follows every change the user makes.
+    var codesEnabled by remember(location) {
+        mutableStateOf(location != null && container.codesCopy.isEnabled(location))
+    }
+    val codesProblem by container.codesCopy.problem.collectAsState()
+    SettingsScreen(
+        values = container.settings.values,
+        onChange = container.settings::update,
+        onBack = onBack,
+        cloudSource = open?.let { CloudBackupSource(it.vault) { container.storage.read(it.vault.location) } },
+        syncLocal = open?.let { container.syncLocal() },
+        codesAvailable = location != null && container.biometric.isSupported(),
+        codesEnabled = codesEnabled,
+        onCodesEnabledChange = { enabled ->
+            codesEnabled = enabled
+            if (enabled) {
+                open?.let { container.codesCopy.enable(it.vault.location.value, it.current) }
+            } else {
+                open?.let { container.codesCopy.disable(it.vault.location.value) }
+            }
+        },
+        codesProblem = codesProblem,
+    )
+}
+
 /** The open vault to synchronise when the app returns to the front, or null when the gate holds it back. */
 private fun foregroundSyncVault(
     isOpen: Boolean,
@@ -453,17 +487,7 @@ private fun AppScreens(
                 onOpenSettings = { navigator.push(Screen.Settings) },
                 onBringVault = actions::openBroughtVault,
             )
-        Screen.Settings ->
-            SettingsScreen(
-                values = container.settings.values,
-                onChange = container.settings::update,
-                onBack = { navigator.back() },
-                cloudSource =
-                    (state as? SessionState.Open)?.let { open ->
-                        CloudBackupSource(open.vault) { container.storage.read(open.vault.location) }
-                    },
-                syncLocal = (state as? SessionState.Open)?.let { container.syncLocal() },
-            )
+        Screen.Settings -> Settings(container, state) { navigator.back() }
         Screen.CreateVault ->
             CreateVaultScreen(
                 onCreate = { name, credentials ->

@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-10
+
+### Added
+
+- Android: a Codes screen with every two-factor code of the open vault, with search and a tap to copy, from the vault menu.
+- Android: Settings → Codes with fingerprint keeps an encrypted copy of the vault's two-factor codes on the phone for the codes screen (ADR-0017); opening it without the vault comes in the next version.
+
 ## [1.20.5] - 2026-12-10
 
 ### Added

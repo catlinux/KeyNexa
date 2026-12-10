@@ -34,10 +34,12 @@ KeyNexa is local-first: your vault is a file you own. The project runs no server
 
 - The cloud credentials you configure, encrypted with a non-exportable AES-256-GCM key from the Android Keystore, in app-private storage excluded from Android backup.
 - A version number that records that you accepted the consent text. Nothing else about you is kept.
+- If you turn on *Codes with fingerprint* for a vault, an encrypted copy of only the two-factor codes of that vault (no passwords or any other data), encrypted with a key from the Android Keystore that asks for the fingerprint every time it is used, in app-private storage excluded from Android backup.
 
 ## How to delete it
 
 - **Disconnect and delete** in Settings deletes the cloud credentials and the consent mark from this device. Copies already uploaded are not deleted by KeyNexa: delete them from the cloud service itself.
+- Turning off *Codes with fingerprint* in Settings deletes the copy of the codes and its key.
 - Uninstalling KeyNexa removes all of its app-private data, including the encrypted credentials and the consent mark.
 
 ## Contact

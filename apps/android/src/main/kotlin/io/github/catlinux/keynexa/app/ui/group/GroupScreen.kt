@@ -136,6 +136,7 @@ private class GroupCommands(
     val onAddGroup: (String) -> Unit,
     val onSearch: () -> Unit,
     val onRecycleBin: () -> Unit,
+    val onCodes: () -> Unit,
     val onImportAuthenticator: () -> Unit,
     val onLock: () -> Unit,
     val onSettings: () -> Unit,
@@ -191,6 +192,7 @@ fun GroupScreen(
     onOpenSettings: () -> Unit = {},
     onSyncNow: () -> Unit = {},
     onImportAuthenticator: () -> Unit = {},
+    onCodes: () -> Unit = {},
 ) {
     var askingForName by remember { mutableStateOf(false) }
     var showSyncStatus by remember { mutableStateOf(false) }
@@ -202,6 +204,7 @@ fun GroupScreen(
             onAddGroup = onAddGroup,
             onSearch = onSearch,
             onRecycleBin = onOpenRecycleBin,
+            onCodes = onCodes,
             onImportAuthenticator = onImportAuthenticator,
             onLock = onLock,
             onSettings = onOpenSettings,
@@ -526,6 +529,13 @@ private fun GroupMenu(
                 onClick = {
                     open = false
                     commands.onRecycleBin()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.group_codes)) },
+                onClick = {
+                    open = false
+                    commands.onCodes()
                 },
             )
             DropdownMenuItem(

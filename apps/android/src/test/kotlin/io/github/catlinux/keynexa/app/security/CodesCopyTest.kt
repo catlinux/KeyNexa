@@ -195,7 +195,8 @@ class CodesCopyTest {
         alias: String,
     ) {
         val deadline = System.nanoTime() + AWAIT_TIMEOUT_NANOS
-        while (store.read(alias) == null) {
+        // On Windows the file can be held for a moment right after the rename (an antivirus scan, for instance).
+        while (runCatching { store.read(alias) }.getOrNull() == null) {
             check(System.nanoTime() < deadline) { "The queued copy was not written in time" }
             Thread.sleep(AWAIT_STEP_MILLIS)
         }

@@ -38,6 +38,9 @@ sealed interface Screen {
     data object RecycleBin : Screen
 
     data object AuthenticatorImport : Screen
+
+    /** Every two-factor code of the open vault (ADR-0017). */
+    data object Codes : Screen
 }
 
 /** A back stack in memory. The bottom screen is always [Screen.Home]. */

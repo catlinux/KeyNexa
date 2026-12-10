@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -15,6 +16,7 @@ import androidx.core.net.toUri
 import io.github.catlinux.keynexa.app.nav.Screen
 import io.github.catlinux.keynexa.app.ui.bin.BinItem
 import io.github.catlinux.keynexa.app.ui.bin.RecycleBinScreen
+import io.github.catlinux.keynexa.app.ui.codes.CodesScreen
 import io.github.catlinux.keynexa.app.ui.common.ConflictNotice
 import io.github.catlinux.keynexa.app.ui.common.SaveStatus
 import io.github.catlinux.keynexa.app.ui.edit.EntryEditScreen
@@ -39,6 +41,7 @@ import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.VaultSearch
 import io.github.catlinux.keynexa.vault.applyAuthenticatorImport
+import io.github.catlinux.keynexa.vault.codesSnapshot
 import io.github.catlinux.keynexa.vault.expiryDate
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.groupOfEntry
@@ -49,6 +52,7 @@ import io.github.catlinux.keynexa.vault.withTotpDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.Instant
 import java.util.UUID
 
 /** The screens that show an open vault, connected to the session. Every edit goes through [VaultEditor]. */
@@ -114,6 +118,7 @@ fun OpenVaultScreens(
                 onAddGroup = { name -> session.apply { editor.addGroup(it, group.id, name) } },
                 onSearch = { navigator.push(Screen.Search(group.id.takeUnless { isRoot })) },
                 onOpenRecycleBin = { navigator.push(Screen.RecycleBin) },
+                onCodes = { navigator.push(Screen.Codes) },
                 onImportAuthenticator = { navigator.push(Screen.AuthenticatorImport) },
                 onLock = lock,
                 onOpenSettings = { navigator.push(Screen.Settings) },
@@ -140,6 +145,24 @@ fun OpenVaultScreens(
         is Screen.EntryEdit -> EntryEdit(container, vault, screen, editor)
         Screen.RecycleBin -> RecycleBin(container, vault, editor)
         Screen.AuthenticatorImport -> AuthenticatorImport(container, vault, editor)
+        Screen.Codes -> {
+            val snapshot = remember(open.current) { open.current.codesSnapshot(Instant.now()) }
+            DisposableEffect(snapshot) { onDispose { snapshot.wipe() } }
+            CodesScreen(
+                snapshot = snapshot,
+                writtenAt = null,
+                onCopy = { item, code ->
+                    ClipboardGuard.copy(
+                        context,
+                        item.title.ifBlank { context.getString(R.string.codes_title) },
+                        code,
+                        sensitive = true,
+                        clearAfterSeconds = container.settings.values.clipboardSeconds,
+                    )
+                },
+                onBack = back,
+            )
+        }
         else -> Unit
     }
 }

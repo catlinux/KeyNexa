@@ -6,6 +6,13 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.21.0] - 2026-12-10
+
+### Añadido
+
+- Android: una pantalla Códigos con todos los códigos de doble factor de la bóveda abierta, con búsqueda y copia al tocar, desde el menú de la bóveda.
+- Android: Ajustes → Códigos con huella guarda en el móvil una copia cifrada de los códigos de doble factor de la bóveda para la pantalla de códigos (ADR-0017); abrirla sin la bóveda llega en la próxima versión.
+
 ## [1.20.5] - 2026-12-10
 
 ### Añadido

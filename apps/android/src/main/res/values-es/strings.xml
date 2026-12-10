@@ -213,6 +213,7 @@
     <string name="edit_expiry_label">Caduca el</string>
     <string name="edit_expiry_hint">AAAA-MM-DD, vacío si no caduca</string>
     <string name="edit_expiry_invalid">Escribe un día como AAAA-MM-DD.</string>
+    <string name="group_codes">Códigos</string>
     <string name="group_import_authenticator">Importar de Google Authenticator</string>
     <string name="import_title">Importar de Google Authenticator</string>
     <string name="import_intro">En Google Authenticator elige Transferir cuentas, Exportar cuentas, y escanea o abre cada código QR que muestre. Después elige dónde va el código de cada cuenta. No cambia nada hasta que pulses Importar.</string>
@@ -378,6 +379,11 @@
     <string name="settings_section_biometric">Desbloqueo biométrico</string>
     <string name="settings_biometric_days">Pedir de nuevo la contraseña maestra tras</string>
     <string name="settings_biometric_note">El desbloqueo biométrico se activa por bóveda. Sea cual sea la opción, la contraseña también se pide de nuevo cuando se añaden huellas o rostros nuevos o cambia el bloqueo de pantalla.</string>
+    <string name="settings_section_codes">Códigos con huella</string>
+    <string name="settings_codes_switch">Ver los códigos con la huella sin abrir la bóveda</string>
+    <string name="settings_codes_help">Guarda en este móvil una copia cifrada solo con los códigos de doble factor de esta bóveda. Para verla se pide la huella cada vez, nunca la contraseña maestra. Quien tenga el móvil y tu huella podrá ver los códigos, pero no las contraseñas.</string>
+    <string name="settings_codes_problem_write">No se ha podido guardar la copia de los códigos.</string>
+    <string name="settings_codes_problem_key">No se ha podido usar la llave de los códigos; prueba a desactivar y activar la opción.</string>
     <string name="biometric_unlock_action">Desbloquear con biometría</string>
     <string name="biometric_prompt_title">Desbloquear KeyNexa</string>
     <string name="biometric_prompt_enable_title">Activar el desbloqueo biométrico</string>
@@ -404,4 +410,11 @@
     <string name="edit_attachment_too_large">Demasiado grande (máximo 10 MB)</string>
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_version">Versión de KeyNexa: %1$s</string>
+
+    <!-- La pantalla de códigos (ADR-0017). -->
+    <string name="codes_title">Códigos</string>
+    <string name="codes_back">Volver</string>
+    <string name="codes_search_label">Buscar en tus códigos</string>
+    <string name="codes_empty">Esta bóveda no tiene códigos de doble factor.</string>
+    <string name="codes_written_at">Copia del %1$s</string>
 </resources>

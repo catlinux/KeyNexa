@@ -206,6 +206,7 @@
     <string name="edit_expiry_label">Expires on</string>
     <string name="edit_expiry_hint">YYYY-MM-DD, empty if it does not expire</string>
     <string name="edit_expiry_invalid">Write a day as YYYY-MM-DD.</string>
+    <string name="group_codes">Codes</string>
     <string name="group_import_authenticator">Import from Google Authenticator</string>
     <string name="import_title">Import from Google Authenticator</string>
     <string name="import_intro">In Google Authenticator choose Transfer accounts, Export accounts, and scan or open each QR code it shows. Then choose where the code of each account goes. Nothing changes until you press Import.</string>
@@ -367,6 +368,11 @@
     <string name="settings_section_biometric">Biometric unlock</string>
     <string name="settings_biometric_days">Ask for the master password again after</string>
     <string name="settings_biometric_note">Biometric unlock is enabled per vault. Whatever the choice, the password is also asked again when new fingerprints or faces are added or the screen lock changes.</string>
+    <string name="settings_section_codes">Codes with fingerprint</string>
+    <string name="settings_codes_switch">See the codes with the fingerprint without opening the vault</string>
+    <string name="settings_codes_help">Keeps an encrypted copy of only the two-factor codes of this vault on this phone. The fingerprint is asked for every time it is shown, never the master password. Anyone with the phone and your fingerprint can see the codes, but not the passwords.</string>
+    <string name="settings_codes_problem_write">The copy of the codes could not be saved.</string>
+    <string name="settings_codes_problem_key">The key of the codes could not be used; try turning the option off and on again.</string>
     <string name="biometric_unlock_action">Unlock with biometrics</string>
     <string name="biometric_prompt_title">Unlock KeyNexa</string>
     <string name="biometric_prompt_enable_title">Enable biometric unlock</string>
@@ -393,4 +399,11 @@
     <string name="edit_attachment_too_large">Too large (maximum 10 MB)</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">KeyNexa version %1$s</string>
+
+    <!-- The codes screen (ADR-0017). -->
+    <string name="codes_title">Codes</string>
+    <string name="codes_back">Back</string>
+    <string name="codes_search_label">Search your codes</string>
+    <string name="codes_empty">This vault has no two-factor codes.</string>
+    <string name="codes_written_at">Copy from %1$s</string>
 </resources>
