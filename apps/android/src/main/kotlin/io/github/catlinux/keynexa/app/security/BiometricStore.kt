@@ -89,9 +89,15 @@ class BiometricStore(
         private const val ALIAS_HEX_LENGTH = 32
 
         /** The Keystore alias and file name for a vault: derived from a hash of its location, never the location. */
-        fun aliasFor(location: String): String {
+        fun aliasFor(location: String): String = aliasFor(location, ALIAS_PREFIX)
+
+        /** The same alias for another key of the app, such as the one of the codes copy (ADR-0017). */
+        fun aliasFor(
+            location: String,
+            prefix: String,
+        ): String {
             val digest = MessageDigest.getInstance("SHA-256").digest(location.toByteArray(Charsets.UTF_8))
-            return ALIAS_PREFIX + digest.joinToString("") { "%02x".format(it) }.take(ALIAS_HEX_LENGTH)
+            return prefix + digest.joinToString("") { "%02x".format(it) }.take(ALIAS_HEX_LENGTH)
         }
     }
 }

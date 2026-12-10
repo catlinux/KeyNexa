@@ -167,6 +167,7 @@ private class VaultFileActions(
 
     fun remove(vault: KnownVault) {
         container.knownVaults.remove(vault.location)
+        container.codesCopy.forget(vault.location.value)
         vaults = container.knownVaults.all()
     }
 

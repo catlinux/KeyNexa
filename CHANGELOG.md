@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.5] - 2026-12-10
+
+### Added
+
+- Android: the encrypted store of the codes copy (ADR-0017): a Keystore key that needs the fingerprint for every use, envelope encryption, kept up to date while the vault is open; nothing visible yet.
+
 ## [1.20.4] - 2026-12-10
 
 ### Added

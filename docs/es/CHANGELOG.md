@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.5] - 2026-12-10
+
+### Añadido
+
+- Android: el almacén cifrado de la copia de los códigos (ADR-0017): una clave del Keystore que pide la huella en cada uso, cifrado en sobre y renovación mientras la bóveda está abierta; aún no se ve nada.
+
 ## [1.20.4] - 2026-12-10
 
 ### Añadido

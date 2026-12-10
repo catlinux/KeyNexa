@@ -14,6 +14,9 @@ import io.github.catlinux.keynexa.app.security.AutoLock
 import io.github.catlinux.keynexa.app.security.BiometricKeys
 import io.github.catlinux.keynexa.app.security.BiometricStore
 import io.github.catlinux.keynexa.app.security.BiometricUnlock
+import io.github.catlinux.keynexa.app.security.CodesCopy
+import io.github.catlinux.keynexa.app.security.CodesKeys
+import io.github.catlinux.keynexa.app.security.CodesStore
 import io.github.catlinux.keynexa.app.security.LockTimer
 import io.github.catlinux.keynexa.app.settings.AppSettings
 import io.github.catlinux.keynexa.app.vault.KnownVaultsStore
@@ -33,6 +36,12 @@ import io.github.catlinux.keynexa.sync.SafeSaver
 import io.github.catlinux.keynexa.sync.SaveRecovery
 import io.github.catlinux.keynexa.sync.SyncLocal
 import io.github.catlinux.keynexa.sync.VaultReader
+import io.github.catlinux.keynexa.vault.Vault
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -57,6 +66,20 @@ class AppContainer(
             keys = BiometricKeys(appContext),
             store = BiometricStore(File(appContext.noBackupFilesDir, "biometric"), now = System::currentTimeMillis),
             passwordDays = { settings.values.biometricPasswordDays },
+        )
+
+    private val codesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val codesKeys = CodesKeys(appContext)
+
+    val codesStore = CodesStore(File(appContext.noBackupFilesDir, "codes"))
+
+    /** The encrypted copy of the codes (ADR-0017); nothing shows it yet, the codes screen will. */
+    val codesCopy =
+        CodesCopy(
+            keys = codesKeys,
+            store = codesStore,
+            scope = codesScope,
         )
 
     /** True while the app is in front; the vault is only looked at for outside changes then. */
@@ -118,6 +141,28 @@ class AppContainer(
                 executor = worker,
                 now = System::currentTimeMillis,
             )
+        followOpenVaults()
+    }
+
+    /**
+     * Writes the codes copy whenever the open vault becomes a new object: a fresh open, a save that changed it or a
+     * reload from disk. The identity check (not equality) avoids walking the whole vault on every state change.
+     */
+    private fun followOpenVaults() {
+        var previous: Vault? = null
+        val watched =
+            session.state
+                .onEach { state ->
+                    if (state is SessionState.Open) {
+                        if (state.current !== previous) {
+                            previous = state.current
+                            codesCopy.refresh(state.vault.location.value, state.current)
+                        }
+                    } else {
+                        previous = null
+                    }
+                }
+        watched.launchIn(codesScope)
     }
 
     /** The open vault as the cloud reconciler sees it; the screens' triggers pass it to [CloudSyncHook]. */

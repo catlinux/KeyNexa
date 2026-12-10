@@ -1,0 +1,113 @@
+package io.github.catlinux.keynexa.app.security
+
+import io.github.catlinux.keynexa.vault.Vault
+import io.github.catlinux.keynexa.vault.codesSnapshot
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
+import java.time.Instant
+
+/** The last problem with the copy, in terms a screen can explain: never a value from the vault. */
+enum class CodesCopyProblem {
+    /** The codes key could not be created or used. */
+    KeyUnavailable,
+
+    /** The copy could not be written; the previous one is still there. */
+    WriteFailed,
+}
+
+/**
+ * The encrypted copy of a vault's codes (ADR-0017): whether the option is on, when the copy is written and when it
+ * is forgotten. Every write runs off the main thread, one at a time and in the order it was submitted; a failure keeps
+ * the previous copy and is published in [problem] without a value. Nothing here is logged.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class CodesCopy(
+    private val keys: CodesKeyring,
+    private val store: CodesStore,
+    private val scope: CoroutineScope,
+    private val now: () -> Instant = Instant::now,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    /** One task at a time, in submission order: an enable and the disable after it cannot end swapped. */
+    private val serial = dispatcher.limitedParallelism(1)
+    private val mutableProblem = MutableStateFlow<CodesCopyProblem?>(null)
+
+    /** The last problem, or null after the last operation went well. */
+    val problem: StateFlow<CodesCopyProblem?> = mutableProblem.asStateFlow()
+
+    fun isEnabled(location: String): Boolean = store.enabled(codesAliasFor(location))
+
+    /** Turns the option on for [location] and writes the first copy. */
+    fun enable(
+        location: String,
+        vault: Vault,
+    ) {
+        val alias = codesAliasFor(location)
+        submit {
+            store.setEnabled(alias, true)
+            writeCopy(alias, vault)
+        }
+    }
+
+    /** Turns the option off: the copy, the mark and the key are deleted. */
+    fun disable(location: String) = discard(location)
+
+    /** The vault left the list: the copy, the mark and the key are deleted. */
+    fun forget(location: String) = discard(location)
+
+    /** Writes a fresh copy when the option is on; without the option, nothing is written. */
+    fun refresh(
+        location: String,
+        vault: Vault,
+    ) {
+        val alias = codesAliasFor(location)
+        submit { writeCopy(alias, vault) }
+    }
+
+    private fun discard(location: String) {
+        val alias = codesAliasFor(location)
+        submit {
+            runCatching { keys.delete(alias) }
+            store.delete(alias)
+            mutableProblem.value = null
+        }
+    }
+
+    private fun submit(block: () -> Unit) {
+        scope.launch(serial) { block() }
+    }
+
+    @Suppress("SwallowedException")
+    private fun writeCopy(
+        alias: String,
+        vault: Vault,
+    ) {
+        if (!store.enabled(alias)) return
+        val snapshot = vault.codesSnapshot(now())
+        var plain: ByteArray? = null
+        try {
+            plain = snapshot.encode()
+            val sealed = CodesCrypto.seal(plain, keys.publicKey(alias), CodesCrypto.aadFor(alias))
+            store.write(alias, sealed)
+            mutableProblem.value = null
+        } catch (failure: GeneralSecurityException) {
+            mutableProblem.value = CodesCopyProblem.KeyUnavailable
+        } catch (unavailable: ProviderException) {
+            mutableProblem.value = CodesCopyProblem.KeyUnavailable
+        } catch (failure: IOException) {
+            mutableProblem.value = CodesCopyProblem.WriteFailed
+        } finally {
+            plain?.fill(0)
+            snapshot.wipe()
+        }
+    }
+}
