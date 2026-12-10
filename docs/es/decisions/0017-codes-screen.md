@@ -112,6 +112,8 @@ El mismo formato de copia y la misma pantalla, con Windows Hello en lugar de la 
 
 Esto depende de que las firmas de Hello sean deterministas para el mismo reto (RSA PKCS#1 v1.5, como documenta `KeyCredential`), lo que **debe confirmar una prueba antes** del paso del escritorio. Si no se cumple, la parte del escritorio se para y se corrige este registro.
 
+**Resultado de la prueba (2026-12-10):** se cumple. En el PC del titular, con una credencial de prueba propia (`KeyNexa.QuickUnlock.Probe`), se firmó el mismo reto aleatorio en dos procesos distintos con el PIN: las dos firmas tenían 256 bytes y sus etiquetas SHA-256 coincidieron; la sonda solo mostró las etiquetas, nunca las firmas (`helloProbe --args="persistencia <archivo>"`). El 2026-10-19 dos firmas en un mismo proceso ya habían salido idénticas byte a byte (ADR-0014). Una llave de Hello nueva (PIN restablecido, Hello quitado y vuelto a configurar) firma distinto: la copia falla entonces su comprobación GCM y se trata como una copia ilegible, que se borra y se vuelve a escribir en el siguiente desbloqueo con la contraseña maestra, como en Android.
+
 ## Consecuencias
 
 - El titular abre todos los códigos solo con la huella, mientras las contraseñas mantienen su regla.

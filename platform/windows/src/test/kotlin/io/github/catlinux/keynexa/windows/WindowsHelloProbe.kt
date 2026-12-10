@@ -5,26 +5,24 @@ import io.github.catlinux.keynexa.desktop.HelloResult
 import java.awt.EventQueue
 import java.awt.Frame
 import java.awt.Label
+import java.io.File
+import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlin.system.exitProcess
 
 /**
- * Manual probe for [WindowsHello] (ADR-0014, step 0), run with `.\gradlew.bat :platform:windows:helloProbe`.
- * It needs the owner's PIN, so it is not part of the automated tests. It prints only booleans and lengths, never the
+ * Manual probe for [WindowsHello] (ADR-0014, step 0), run with `.\gradlew.bat :platform:windows:helloProbe`, or with
+ * `--args="persistencia <file>"` to compare the signature of one challenge across runs (ADR-0017). It needs the
+ * owner's PIN, so it is not part of the automated tests. It prints only booleans, lengths and short tags, never the
  * signature itself.
  */
-fun main() {
+fun main(args: Array<String>) {
     val hello = WindowsHello(WindowsHello.DEFAULT_CREDENTIAL_NAME + ".Probe")
-    var handle: Long? = null
-    EventQueue.invokeAndWait {
-        val frame = Frame("KeyNexa - Hello probe")
-        frame.add(Label("Probando Windows Hello: sigue las ventanas de PIN", Label.CENTER))
-        frame.setSize(520, 140)
-        frame.setLocationRelativeTo(null)
-        frame.isVisible = true
-        handle = Native.getComponentID(frame)
+    val handle = probeWindow()
+    if (args.size == 2 && args[0] == "persistencia") {
+        persistence(hello, File(args[1]), handle)
+        exitProcess(0)
     }
-    Thread.sleep(800)
 
     println("isSupported: ${hello.isSupported()}")
     val challenge = ByteArray(32).also { SecureRandom().nextBytes(it) }
@@ -53,6 +51,47 @@ fun main() {
         println("firma 4: ${describe(other)}")
     }
     exitProcess(0)
+}
+
+private fun probeWindow(): Long? {
+    var handle: Long? = null
+    EventQueue.invokeAndWait {
+        val frame = Frame("KeyNexa - Hello probe")
+        frame.add(Label("Probando Windows Hello: sigue las ventanas de PIN", Label.CENTER))
+        frame.setSize(520, 140)
+        frame.setLocationRelativeTo(null)
+        frame.isVisible = true
+        handle = Native.getComponentID(frame)
+    }
+    Thread.sleep(800)
+    return handle
+}
+
+/**
+ * Whether the signature of one challenge stays the same across processes (ADR-0017, desktop). The first run writes a
+ * random challenge to [file]; each later run signs it again. Only a short tag of the signature is printed: the first
+ * 8 bytes of its SHA-256, enough to compare runs and useless to rebuild the signature.
+ */
+private fun persistence(
+    hello: WindowsHello,
+    file: File,
+    handle: Long?,
+) {
+    val challenge =
+        if (file.isFile) {
+            file.readBytes()
+        } else {
+            ByteArray(32).also { SecureRandom().nextBytes(it) }.also(file::writeBytes)
+        }
+    println("--- Firma del reto guardado (escribe el PIN) ---")
+    when (val result = hello.sign(challenge, handle)) {
+        is HelloResult.Signed -> {
+            val digest = MessageDigest.getInstance("SHA-256").digest(result.bytes)
+            println("etiqueta: ${digest.take(8).joinToString("") { "%02x".format(it) }} (${result.bytes.size} bytes)")
+            result.bytes.fill(0)
+        }
+        else -> println("firma: ${describe(result)}")
+    }
 }
 
 private fun describe(result: HelloResult): String =

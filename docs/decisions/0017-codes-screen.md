@@ -80,6 +80,8 @@ Envelope encryption, so the copy can be refreshed without a fingerprint and read
 
 The same snapshot format and screen, with Windows Hello instead of the fingerprint. ADR-0014 keeps its Hello secret only in memory, so the desktop needs a persistent key: a software RSA key pair whose private key is encrypted with a key derived (HKDF-SHA256, as in ADR-0014) from a Hello signature of a random challenge stored next to the copy. Refreshing uses only the public key; reading asks for Hello. This depends on Hello signatures being deterministic for the same challenge (RSA PKCS#1 v1.5, as documented for `KeyCredential`), which a **spike must confirm before** the desktop step. If it does not hold, the desktop part stops and this record is amended.
 
+**Spike result (2026-12-10):** it holds. On the owner's PC, with a test credential of its own (`KeyNexa.QuickUnlock.Probe`), the same random challenge was signed in two separate processes with the PIN: both signatures were 256 bytes and their SHA-256 tags matched; the probe printed only the tags, never the signatures (`helloProbe --args="persistencia <file>"`). On 2026-10-19 two signatures in one process had already been byte-identical (ADR-0014). A new Hello key (PIN reset, Hello removed and set up again) signs differently: the copy then fails its GCM check and is treated as an unreadable copy, deleted and written again at the next unlock with the master password, as on Android.
+
 ## Consequences
 
 - The owner opens every code with the fingerprint alone, while the passwords keep their rule.

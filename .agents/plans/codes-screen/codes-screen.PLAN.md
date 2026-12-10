@@ -100,7 +100,7 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
     - el portapapeles.
   **Terminado cuando** los hallazgos están corregidos o aceptados por el titular. Ejecutor: **la propia sesión con Opus, esfuerzo alto**. Versión **1.21.1** (parche) si hay correcciones.
 
-- [ ] **7. Prueba previa del escritorio: ¿firma de Hello determinista?** · solo un programa de prueba fuera del producto, o una prueba manual en `platform/windows`.
+- [x] **7. Prueba previa del escritorio: ¿firma de Hello determinista?** (hecho 2026-12-10: sí, misma etiqueta SHA-256 de la firma de 256 B en dos procesos con el PIN; anotado en el ADR-0017) · solo un programa de prueba fuera del producto, o una prueba manual en `platform/windows`.
   - Firmar dos veces el mismo reto con la clave `KeyNexa.QuickUnlock` (ADR-0014) y comparar. Documentar el resultado en el ADR-0017 (en/es).
   - Si no es determinista, **parar**: el diseño del escritorio vuelve a Opus.
   **Terminado cuando** el resultado está anotado. Ejecutor: **la propia sesión con Sonnet, esfuerzo medio** (necesita al titular para el PIN). Sin versión.
