@@ -464,7 +464,7 @@ fun EntryEditScreen(
                         selected = groupId,
                         options = groups.map { it.id to it.label },
                         onSelect = { groupId = it },
-                        label = { Text(text = stringResource(R.string.edit_group_label)) },
+                        label = stringResource(R.string.edit_group_label),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     ExpiryField(

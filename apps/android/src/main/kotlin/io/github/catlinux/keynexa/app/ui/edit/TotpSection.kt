@@ -491,13 +491,13 @@ private fun TotpSecretDialog(
                         selected = algorithm,
                         options = TotpAlgorithm.entries.map { it to it.name },
                         onSelect = { algorithm = it },
-                        label = { Text(text = stringResource(R.string.edit_totp_algorithm)) },
+                        label = stringResource(R.string.edit_totp_algorithm),
                     )
                     ChoiceField(
                         selected = digits,
                         options = DIGIT_CHOICES.map { it to it.toString() },
                         onSelect = { digits = it },
-                        label = { Text(text = stringResource(R.string.edit_totp_digits)) },
+                        label = stringResource(R.string.edit_totp_digits),
                     )
                     OutlinedTextField(
                         value = periodText,

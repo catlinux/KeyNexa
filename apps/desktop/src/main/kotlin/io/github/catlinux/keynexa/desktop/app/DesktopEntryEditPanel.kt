@@ -239,7 +239,7 @@ internal fun EntryEditPanel(
             selected = chosenGroup,
             options = groups.map { it.id to it.label },
             onSelect = { chosenGroup = it },
-            label = { Text(text = stringResource(Res.string.edit_group_label)) },
+            label = stringResource(Res.string.edit_group_label),
             modifier = Modifier.fillMaxWidth(),
         )
         ExpiryField(

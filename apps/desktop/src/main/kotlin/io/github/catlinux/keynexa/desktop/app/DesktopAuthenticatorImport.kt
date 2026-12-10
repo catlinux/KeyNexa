@@ -141,7 +141,11 @@ internal fun AuthenticatorImportDialog(
     fun run(items: List<ImportItem>) {
         // A save already running rejects this one: the dialog stays open with the choices, so nothing is lost
         // without the user knowing (closing would also zero the secrets of the accounts).
-        if (view.save { current -> VaultEditor().applyAuthenticatorImport(current, items) }) onClose()
+        val imported = items.count { it.account.config != null && it.choice != ImportChoice.Skip }
+        if (view.save { current -> VaultEditor().applyAuthenticatorImport(current, items) }) {
+            view.importedCount = imported
+            onClose()
+        }
     }
 
     AlertDialog(
@@ -204,7 +208,7 @@ internal fun AuthenticatorImportDialog(
                         selected = newGroup,
                         options = groups.map { it.id to it.label },
                         onSelect = { newGroup = it },
-                        label = { Text(text = stringResource(Res.string.import_new_group)) },
+                        label = stringResource(Res.string.import_new_group),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Column(
@@ -350,7 +354,7 @@ private fun ImportAccountCard(
                     selected = pick,
                     options = options,
                     onSelect = onPick,
-                    label = { Text(text = stringResource(Res.string.import_pick_label)) },
+                    label = stringResource(Res.string.import_pick_label),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

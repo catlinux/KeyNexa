@@ -235,7 +235,7 @@ fun AuthenticatorImportScreen(
                         selected = newGroup,
                         options = groups.map { it.id to it.label },
                         onSelect = { newGroup = it },
-                        label = { Text(text = stringResource(R.string.import_new_group)) },
+                        label = stringResource(R.string.import_new_group),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -409,7 +409,7 @@ private fun AccountCard(
                     selected = pick,
                     options = options,
                     onSelect = onPick,
-                    label = { Text(text = stringResource(R.string.import_pick_label)) },
+                    label = stringResource(R.string.import_pick_label),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

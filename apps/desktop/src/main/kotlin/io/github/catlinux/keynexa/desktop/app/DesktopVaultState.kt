@@ -128,6 +128,9 @@ internal class DesktopVaultState(
     /** The label of the last copied field, shown for a moment in the status bar. */
     var copied by mutableStateOf<String?>(null)
 
+    /** How many codes the last import applied, shown for a moment in the status bar. */
+    var importedCount by mutableStateOf<Int?>(null)
+
     /** The search box, so the Ctrl+F shortcut can put the focus there. */
     val searchField = FocusRequester()
 
@@ -143,6 +146,7 @@ internal class DesktopVaultState(
         collapsed = emptySet()
         mode = DetailMode.Read
         copied = null
+        importedCount = null
     }
 
     /** Forgets everything, for when the vault is locked and the browser goes away. */
@@ -152,6 +156,7 @@ internal class DesktopVaultState(
         query = ""
         mode = DetailMode.Read
         copied = null
+        importedCount = null
     }
 
     fun selectGroup(group: Group) {

@@ -148,6 +148,11 @@
     <string name="import_pick_new">Entrada nueva: %1$s</string>
     <string name="import_pick_existing">Añadir a «%1$s»</string>
     <string name="import_action">Importar</string>
+    <plurals name="import_done_count">
+        <item quantity="one">Código importado: %1$d</item>
+        <item quantity="many">Códigos importados: %1$d</item>
+        <item quantity="other">Códigos importados: %1$d</item>
+    </plurals>
     <string name="import_unsupported_hotp">Los códigos por contador (HOTP) no se admiten.</string>
     <string name="import_unsupported_algorithm">Este código usa un algoritmo que no se admite.</string>
     <string name="import_unsupported_digits">Este código usa un número de dígitos que no se admite.</string>

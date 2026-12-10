@@ -23,11 +23,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
 import io.github.catlinux.keynexa.desktop.app.generated.resources.clipboard_copied
+import io.github.catlinux.keynexa.desktop.app.generated.resources.import_done_count
 import io.github.catlinux.keynexa.desktop.app.generated.resources.status_shortcuts
 import io.github.catlinux.keynexa.desktop.app.generated.resources.vault_updated_elsewhere
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.vault.Credentials
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Frame
 
@@ -36,6 +38,7 @@ private val GroupPanelWidth = 280.dp
 private val StatusPadding = 8.dp
 private val StatusGap = 12.dp
 private const val COPIED_MILLIS = 2_500L
+private const val IMPORTED_MILLIS = 4_000L
 private val BannerPadding = 12.dp
 private const val UPDATED_MILLIS = 4_000L
 private const val DIVIDER_ALPHA = 0.3f
@@ -149,6 +152,18 @@ private fun VaultStatusBar(
                 LaunchedEffect(Unit) {
                     delay(UPDATED_MILLIS)
                     view.updatedElsewhere = false
+                }
+            }
+            view.importedCount?.let { count ->
+                Text(
+                    text = pluralStringResource(Res.plurals.import_done_count, count, count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                LaunchedEffect(count) {
+                    delay(IMPORTED_MILLIS)
+                    view.importedCount = null
                 }
             }
             Text(

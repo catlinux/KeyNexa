@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.3] - 2026-12-10
+
+### Fixed
+
+- Android and desktop: the drop-downs (algorithm, digits, group, what to do with each imported account) tell their name and their value to screen readers.
+- Android and desktop: after importing from Google Authenticator, a notice says how many codes were imported.
+
 ## [1.20.2] - 2026-12-10
 
 ### Added

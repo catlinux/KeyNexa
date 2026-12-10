@@ -234,6 +234,11 @@
     <string name="import_replace_title">¿Reemplazar los códigos existentes?</string>
     <string name="import_replace_message">Algunas de las entradas elegidas ya tienen otro código de doble factor. Importar lo reemplaza; el anterior queda en el historial de la entrada.</string>
     <string name="import_replace_confirm">Reemplazar e importar</string>
+    <plurals name="import_done_count">
+        <item quantity="one">Código importado: %1$d</item>
+        <item quantity="many">Códigos importados: %1$d</item>
+        <item quantity="other">Códigos importados: %1$d</item>
+    </plurals>
     <string name="edit_totp_title">Código de doble factor (TOTP)</string>
     <string name="edit_totp_none">Todavía no hay código.</string>
     <string name="edit_totp_scan">Escanear QR</string>

@@ -3,12 +3,14 @@ package io.github.catlinux.keynexa.app
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.net.toUri
 import io.github.catlinux.keynexa.app.nav.Screen
 import io.github.catlinux.keynexa.app.ui.bin.BinItem
@@ -30,6 +32,7 @@ import io.github.catlinux.keynexa.session.pathToEntry
 import io.github.catlinux.keynexa.vault.Credentials
 import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.Group
+import io.github.catlinux.keynexa.vault.ImportChoice
 import io.github.catlinux.keynexa.vault.TotpDraft
 import io.github.catlinux.keynexa.vault.UserNameSuggestions
 import io.github.catlinux.keynexa.vault.Vault
@@ -275,10 +278,17 @@ private fun AuthenticatorImport(
     editor: VaultEditor,
 ) {
     val navigator = container.navigator
+    val context = LocalContext.current
+    val resources = LocalResources.current
     AuthenticatorImportScreen(
         vault = vault,
         onImport = { items ->
-            if (container.session.apply { editor.applyAuthenticatorImport(it, items) }) navigator.back()
+            if (container.session.apply { editor.applyAuthenticatorImport(it, items) }) {
+                val imported = items.count { it.account.config != null && it.choice != ImportChoice.Skip }
+                val message = resources.getQuantityString(R.plurals.import_done_count, imported, imported)
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                navigator.back()
+            }
         },
         onBack = { navigator.back() },
     )

@@ -15,6 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * A field whose value is one of [options] (a key and the text shown for it), chosen from a menu under the field.
@@ -25,21 +29,32 @@ fun <K> ChoiceField(
     selected: K,
     options: List<Pair<K, String>>,
     onSelect: (K) -> Unit,
-    label: @Composable () -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
+    val value = options.firstOrNull { it.first == selected }?.second.orEmpty()
     Box(modifier = modifier) {
         OutlinedTextField(
-            value = options.firstOrNull { it.first == selected }?.second.orEmpty(),
+            value = value,
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            label = label,
+            label = { Text(text = label) },
             trailingIcon = { Text(text = if (open) "▴" else "▾", style = MaterialTheme.typography.titleMedium) },
-            modifier = Modifier.fillMaxWidth(),
+            // The layer above is the one that a screen reader finds, so this one is left out of the accessibility tree.
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
         )
-        Box(modifier = Modifier.matchParentSize().clickable(role = Role.DropdownList) { open = true })
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clickable(role = Role.DropdownList) { open = true }
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = value
+                    },
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (key, text) ->
                 DropdownMenuItem(

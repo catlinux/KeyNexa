@@ -6,6 +6,13 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.3] - 2026-12-10
+
+### Corregido
+
+- Android y escritorio: los desplegables (algoritmo, dígitos, grupo, qué hacer con cada cuenta importada) dicen su nombre y su valor a los lectores de pantalla.
+- Android y escritorio: después de importar de Google Authenticator, un aviso dice cuántos códigos se han importado.
+
 ## [1.20.2] - 2026-12-10
 
 ### Añadido
