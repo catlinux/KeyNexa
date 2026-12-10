@@ -1,5 +1,6 @@
 package io.github.catlinux.keynexa.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
@@ -39,6 +40,8 @@ class MainActivity : FragmentActivity() {
         applyScreenProtection(container.settings.values.allowScreenshots)
         // Drops touches while another app draws a window over this one (tapjacking, fake overlays).
         window.decorView.filterTouchesWhenObscured = true
+        // The Codes shortcut opens the codes screen; after a recreation the same intent is not a new request.
+        if (savedInstanceState == null && intent?.action == CodesShortcut.ACTION) container.openCodes()
         setContent {
             val allowScreenshots = container.settings.values.allowScreenshots
             LaunchedEffect(allowScreenshots) { applyScreenProtection(allowScreenshots) }
@@ -63,6 +66,13 @@ class MainActivity : FragmentActivity() {
         getSystemService(AccessibilityManager::class.java)
             ?.removeTouchExplorationStateChangeListener(screenReaderListener)
         super.onDestroy()
+    }
+
+    // With singleTop in the manifest, a second tap on the shortcut reaches this instance instead of a new one.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == CodesShortcut.ACTION) container.openCodes()
     }
 
     override fun onStart() {

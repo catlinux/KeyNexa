@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.app.R
 import io.github.catlinux.keynexa.platform.SafVaultAccess
+import io.github.catlinux.keynexa.session.KnownVault
 
 private val TouchTarget = 48.dp
 private val RowPadding = 12.dp
@@ -64,6 +65,39 @@ fun HomeNoticeDialog(
         text = { Text(text = stringResource(message)) },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.home_notice_ok)) }
+        },
+    )
+}
+
+/** Asks which vault's codes to open, when more than one keeps a copy. */
+@Composable
+fun PickCodesVaultDialog(
+    vaults: List<KnownVault>,
+    onPick: (KnownVault) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.codes_choose_vault_title)) },
+        text = {
+            Column {
+                vaults.forEach { vault ->
+                    Text(
+                        text = vault.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = TouchTarget)
+                                .clickable { onPick(vault) }
+                                .padding(vertical = RowPadding),
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.home_cancel)) }
         },
     )
 }

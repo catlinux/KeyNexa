@@ -59,4 +59,9 @@ class BackActionTest {
         assertEquals(BackAction.Back, backActionFor(Screen.EntryEdit(entry, null), rootGroup))
         assertEquals(BackAction.Back, backActionFor(Screen.EntryEdit(null, rootGroup), rootGroup))
     }
+
+    @Test
+    fun theCodesOfALockedVaultGoBackOneScreen() {
+        assertEquals(BackAction.Back, backActionFor(Screen.LockedCodes(vault), rootGroup))
+    }
 }

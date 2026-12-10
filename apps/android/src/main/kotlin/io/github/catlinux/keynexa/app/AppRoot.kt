@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -20,9 +21,11 @@ import io.github.catlinux.keynexa.app.nav.backActionFor
 import io.github.catlinux.keynexa.app.security.BiometricProblem
 import io.github.catlinux.keynexa.app.security.BiometricTexts
 import io.github.catlinux.keynexa.app.security.ThirdPartyInput
+import io.github.catlinux.keynexa.app.ui.codes.LockedCodesScreen
 import io.github.catlinux.keynexa.app.ui.home.CreateVaultScreen
 import io.github.catlinux.keynexa.app.ui.home.HomeNoticeDialog
 import io.github.catlinux.keynexa.app.ui.home.HomeScreen
+import io.github.catlinux.keynexa.app.ui.home.PickCodesVaultDialog
 import io.github.catlinux.keynexa.app.ui.home.PickVaultDialog
 import io.github.catlinux.keynexa.app.ui.settings.SettingsScreen
 import io.github.catlinux.keynexa.app.ui.unlock.BiometricOfferDialog
@@ -36,7 +39,9 @@ import io.github.catlinux.keynexa.session.UnlockError
 import io.github.catlinux.keynexa.vault.Credentials
 import io.github.catlinux.keynexa.vault.NewVault
 import io.github.catlinux.keynexa.vault.VaultLocation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private const val VAULT_EXTENSION = ".kdbx"
@@ -414,6 +419,19 @@ fun AppRoot(container: AppContainer) {
         )
     }
     actions.notice?.let { HomeNoticeDialog(it, onDismiss = actions::dismissNotice) }
+    CodesChoicePrompt(container)
+}
+
+/** The choice of vault after the Codes shortcut, when more than one keeps a copy. */
+@Composable
+private fun CodesChoicePrompt(container: AppContainer) {
+    container.codesChoice?.let { vaults ->
+        PickCodesVaultDialog(
+            vaults = vaults,
+            onPick = container::chooseCodesVault,
+            onDismiss = container::dismissCodesChoice,
+        )
+    }
 }
 
 /** The settings screen, with the codes copy of the open vault when the device has a strong biometric. */
@@ -477,7 +495,14 @@ private fun AppScreens(
     val session = container.session
     val context = LocalContext.current
     when (val screen = navigator.current) {
-        Screen.Home ->
+        Screen.Home -> {
+            // The copy can appear or disappear elsewhere: ask the disk each time the start screen comes back.
+            val codesVaults by produceState(emptyList<KnownVault>(), actions.vaults) {
+                value =
+                    withContext(Dispatchers.IO) {
+                        actions.vaults.filter { container.codesCopy.hasCopy(it.location.value) }
+                    }
+            }
             HomeScreen(
                 vaults = actions.vaults,
                 onOpenExisting = { onOpenFolder() },
@@ -486,7 +511,10 @@ private fun AppScreens(
                 onRemove = actions::remove,
                 onOpenSettings = { navigator.push(Screen.Settings) },
                 onBringVault = actions::openBroughtVault,
+                codesVaults = codesVaults,
+                onOpenCodes = { navigator.push(Screen.LockedCodes(it)) },
             )
+        }
         Screen.Settings -> Settings(container, state) { navigator.back() }
         Screen.CreateVault ->
             CreateVaultScreen(
@@ -512,6 +540,7 @@ private fun AppScreens(
                     navigator.back()
                 },
             )
+        is Screen.LockedCodes -> LockedCodesScreen(container, screen.vault, onClose = { navigator.back() })
         else ->
             (state as? SessionState.Open)?.let {
                 OpenVaultScreens(

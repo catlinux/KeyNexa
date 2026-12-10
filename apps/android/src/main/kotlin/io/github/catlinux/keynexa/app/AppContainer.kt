@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import io.github.catlinux.keynexa.app.cloud.CloudBackupHook
 import io.github.catlinux.keynexa.app.cloud.CloudSyncHook
 import io.github.catlinux.keynexa.app.nav.Navigator
+import io.github.catlinux.keynexa.app.nav.Screen
 import io.github.catlinux.keynexa.app.security.AutoLock
 import io.github.catlinux.keynexa.app.security.BiometricKeys
 import io.github.catlinux.keynexa.app.security.BiometricStore
@@ -26,6 +27,7 @@ import io.github.catlinux.keynexa.platform.FileMergedCopies
 import io.github.catlinux.keynexa.platform.FileSaveJournal
 import io.github.catlinux.keynexa.platform.SafStoragePort
 import io.github.catlinux.keynexa.platform.SafVaultAccess
+import io.github.catlinux.keynexa.session.KnownVault
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.session.SessionSyncLocal
 import io.github.catlinux.keynexa.session.VaultReaders
@@ -74,13 +76,18 @@ class AppContainer(
 
     val codesStore = CodesStore(File(appContext.noBackupFilesDir, "codes"))
 
-    /** The encrypted copy of the codes (ADR-0017); nothing shows it yet, the codes screen will. */
+    /** The encrypted copy of the codes (ADR-0017); the codes screen reads it with the fingerprint. */
     val codesCopy =
         CodesCopy(
             keys = codesKeys,
             store = codesStore,
             scope = codesScope,
+            onChange = ::refreshCodesShortcut,
         )
+
+    /** The vaults to choose from when the Codes shortcut or button found more than one with a copy. */
+    var codesChoice by mutableStateOf<List<KnownVault>?>(null)
+        private set
 
     /** True while the app is in front; the vault is only looked at for outside changes then. */
     var visible by mutableStateOf(false)
@@ -142,6 +149,41 @@ class AppContainer(
                 now = System::currentTimeMillis,
             )
         followOpenVaults()
+        refreshCodesShortcut()
+    }
+
+    /**
+     * The shortcut exists only while a copy does. It runs after every change to a copy and at start, so the launcher
+     * never offers a way to the codes that would find nothing.
+     */
+    private fun refreshCodesShortcut() {
+        val any = knownVaults.all().any { codesCopy.hasCopy(it.location.value) }
+        CodesShortcut.update(appContext, any)
+    }
+
+    /**
+     * Opens the codes from outside any vault, as the launcher shortcut asks: with a single copy, its screen; with
+     * several, the choice of vault; with none, the start screen. The screen itself asks for the fingerprint.
+     */
+    fun openCodes() {
+        val vaults = knownVaults.all().filter { codesCopy.hasCopy(it.location.value) }
+        navigator.reset()
+        when (vaults.size) {
+            0 -> Unit
+            1 -> navigator.push(Screen.LockedCodes(vaults.single()))
+            else -> codesChoice = vaults
+        }
+    }
+
+    /** The user picked the vault of the pending choice. */
+    fun chooseCodesVault(vault: KnownVault) {
+        codesChoice = null
+        navigator.reset()
+        navigator.push(Screen.LockedCodes(vault))
+    }
+
+    fun dismissCodesChoice() {
+        codesChoice = null
     }
 
     /**

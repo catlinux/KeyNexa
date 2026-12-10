@@ -41,6 +41,11 @@ sealed interface Screen {
 
     /** Every two-factor code of the open vault (ADR-0017). */
     data object Codes : Screen
+
+    /** The codes of a vault that stays locked, opened with the fingerprint from the copy (ADR-0017). */
+    data class LockedCodes(
+        val vault: KnownVault,
+    ) : Screen
 }
 
 /** A back stack in memory. The bottom screen is always [Screen.Home]. */

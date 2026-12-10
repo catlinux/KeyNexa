@@ -79,7 +79,7 @@ private val ActionCorner = 14.dp
  *
  * The parameter list is the screen's contract with its caller, so it is kept as it is even though it is long.
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 fun HomeScreen(
     vaults: List<KnownVault>,
@@ -90,8 +90,11 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onBringVault: (Uri) -> Unit = {},
+    codesVaults: List<KnownVault> = emptyList(),
+    onOpenCodes: (KnownVault) -> Unit = {},
 ) {
     var askedToRemove by remember { mutableStateOf<KnownVault?>(null) }
+    var pickingCodes by remember { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = ScreenPadding),
@@ -122,6 +125,12 @@ fun HomeScreen(
                 onCreateNew = onCreateNew,
                 onBringVault = onBringVault,
                 isKnownVault = { uri -> vaults.any { it.location.value == uri } },
+                onCodes =
+                    if (codesVaults.isEmpty()) {
+                        null
+                    } else {
+                        { if (codesVaults.size == 1) onOpenCodes(codesVaults.single()) else pickingCodes = true }
+                    },
             )
         }
     }
@@ -133,6 +142,16 @@ fun HomeScreen(
                 askedToRemove = null
             },
             onDismiss = { askedToRemove = null },
+        )
+    }
+    if (pickingCodes) {
+        PickCodesVaultDialog(
+            vaults = codesVaults,
+            onPick = { vault ->
+                pickingCodes = false
+                onOpenCodes(vault)
+            },
+            onDismiss = { pickingCodes = false },
         )
     }
 }
@@ -284,19 +303,30 @@ private fun EmptyVaults(modifier: Modifier = Modifier) {
     }
 }
 
-/** The two ways to add a vault, in the lower half of the screen and a thumb away. */
+/** The ways to add a vault, and to the codes with a copy, in the lower half of the screen and a thumb away. */
+@Suppress("LongParameterList")
 @Composable
 private fun HomeActions(
     onOpenExisting: () -> Unit,
     onCreateNew: () -> Unit,
     onBringVault: (Uri) -> Unit,
     isKnownVault: (String) -> Boolean,
+    onCodes: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(top = BlockGap, bottom = BlockGap),
         verticalArrangement = Arrangement.spacedBy(ItemGap),
     ) {
+        if (onCodes != null) {
+            Button(
+                onClick = onCodes,
+                shape = RoundedCornerShape(ActionCorner),
+                modifier = Modifier.fillMaxWidth().heightIn(min = ActionHeight),
+            ) {
+                Text(text = stringResource(R.string.codes_title))
+            }
+        }
         Button(
             onClick = onOpenExisting,
             shape = RoundedCornerShape(ActionCorner),

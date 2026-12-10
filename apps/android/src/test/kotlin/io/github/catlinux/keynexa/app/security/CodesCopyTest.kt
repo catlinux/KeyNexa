@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.security.GeneralSecurityException
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -48,6 +49,7 @@ class CodesCopyTest {
     private val alias = codesAliasFor(location)
     private val sentinel = "content://example/tree/sentinel.kdbx"
     private val writtenAt: Instant = Instant.ofEpochSecond(WRITTEN_AT_SECONDS)
+    private val dir: File by lazy { folder.newFolder() }
 
     @Test
     fun withoutTheOptionNothingIsWritten() {
@@ -147,6 +149,76 @@ class CodesCopyTest {
         assertArrayEquals(previous, requireNotNull(store.read(alias)))
     }
 
+    @Test
+    fun hasCopyNeedsTheOptionOnAndTheFile() {
+        val store = store()
+        val copy = copy(store)
+
+        assertFalse(copy.hasCopy(location))
+
+        copy.enable(location, vault())
+        assertTrue(copy.hasCopy(location))
+
+        store.deleteCopy(alias)
+        assertFalse(copy.hasCopy(location))
+    }
+
+    @Test
+    fun openingTheCopyWithTheAuthorisedKeyGivesTheSnapshot() {
+        val keys = SoftwareKeyring()
+        val store = store()
+        copy(store, keys).enable(location, vault())
+
+        val result = copy(store, keys).open(location, keys.decryptCipher())
+
+        val opened = result as CodesOpen.Ok
+        assertEquals(writtenAt, opened.snapshot.writtenAt)
+        assertEquals(listOf("GitHub"), opened.snapshot.items.map { it.title })
+        val item = opened.snapshot.items.single()
+        assertArrayEquals(SECRET, item.config.secret)
+        opened.snapshot.wipe()
+    }
+
+    @Test
+    fun anAlteredCopyCannotBeOpened() {
+        val keys = SoftwareKeyring()
+        val store = store()
+        copy(store, keys).enable(location, vault())
+        val file = File(dir, alias + COPY_SUFFIX)
+        val bytes = file.readBytes()
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        file.writeBytes(bytes)
+
+        val result = copy(store, keys).open(location, keys.decryptCipher())
+
+        assertEquals(CodesOpen.Unreadable, result)
+    }
+
+    /**
+     * A key that can no longer be used, or a copy that does not open, is deleted with its key, but the option stays on:
+     * the next unlock with the master password writes the copy again, because the key is created when it is asked for.
+     */
+    @Test
+    fun invalidatingKeepsTheOptionOnAndTheNextRefreshWritesTheCopyAgain() {
+        val keys = SoftwareKeyring()
+        val store = store()
+        val copy = copy(store, keys)
+        copy.enable(location, vault())
+
+        copy.invalidate(location)
+
+        assertFalse(store.hasCopy(alias))
+        assertTrue(store.enabled(alias))
+        assertTrue(alias in keys.deleted)
+        assertNull(copy.problem.value)
+
+        copy.refresh(location, vault())
+        assertTrue(store.hasCopy(alias))
+        val snapshot = decode(store.read(alias), keys)
+        assertEquals(writtenAt, snapshot.writtenAt)
+        snapshot.wipe()
+    }
+
     /**
      * The queue runs on a real dispatcher, so an enable and the disable sent right after it would race were they not
      * serialised. The copy of [sentinel], sent last, marks that both have finished.
@@ -202,7 +274,7 @@ class CodesCopyTest {
         }
     }
 
-    private fun store(): CodesStore = CodesStore(folder.newFolder())
+    private fun store(): CodesStore = CodesStore(dir)
 
     private fun copy(
         store: CodesStore,
@@ -297,6 +369,7 @@ class CodesCopyTest {
         const val OTP_FIELD = "otp"
         const val ALGORITHM = "RSA"
         const val TRANSFORMATION = "RSA/ECB/OAEPPadding"
+        const val COPY_SUFFIX = ".codes"
         const val KEY_BITS = 2048
         const val KDF_ROUNDS = 1000L
         const val WRITTEN_AT_SECONDS = 1_766_000_000L

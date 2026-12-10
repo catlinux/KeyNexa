@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption
  * the encrypted copy, `<alias>.on` marks the option as on and `<alias>.codes.tmp` is the file being written. Only
  * the ciphertext ever reaches the disk.
  */
+@Suppress("TooManyFunctions")
 class CodesStore(
     private val dir: File,
 ) {
@@ -46,6 +47,9 @@ class CodesStore(
 
     /** The encrypted copy, or null when there is none. */
     fun read(alias: String): ByteArray? = copy(alias).takeIf { it.isFile }?.readBytes()
+
+    /** True when the encrypted copy is on disk; the mark of the option may still say otherwise. */
+    fun hasCopy(alias: String): Boolean = copy(alias).isFile
 
     /** Deletes the copy and any temporary file, keeping the mark of the option. */
     fun deleteCopy(alias: String) {

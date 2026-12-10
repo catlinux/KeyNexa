@@ -406,4 +406,10 @@
     <string name="codes_search_label">Search your codes</string>
     <string name="codes_empty">This vault has no two-factor codes.</string>
     <string name="codes_written_at">Copy from %1$s</string>
+    <string name="codes_shortcut_short">Codes</string>
+    <string name="codes_prompt_title">Show the codes</string>
+    <string name="codes_prompt_negative">Cancel</string>
+    <string name="codes_choose_vault_title">Which vault?</string>
+    <string name="codes_invalidated_message">The codes cannot be opened with the fingerprint. If you changed the fingerprints on the phone, open the vault once with the master password and they will be saved again.</string>
+    <string name="codes_invalidated_ok">OK</string>
 </resources>

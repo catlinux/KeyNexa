@@ -28,5 +28,6 @@ fun backActionFor(
         is Screen.Unlock -> BackAction.LockAndReset
         is Screen.Group ->
             if (screen.groupId == null || screen.groupId == rootGroupId) BackAction.LockAndReset else BackAction.Back
+        is Screen.LockedCodes -> BackAction.Back
         else -> BackAction.Back
     }

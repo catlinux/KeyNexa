@@ -1,5 +1,6 @@
 package io.github.catlinux.keynexa.app.security
 
+import io.github.catlinux.keynexa.vault.CodesSnapshot
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.codesSnapshot
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,6 +15,16 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 import java.time.Instant
+import javax.crypto.Cipher
+
+/** What opening the copy gave: the snapshot for the screen, or the fact that it could not be read. */
+sealed interface CodesOpen {
+    class Ok(
+        val snapshot: CodesSnapshot,
+    ) : CodesOpen
+
+    data object Unreadable : CodesOpen
+}
 
 /** The last problem with the copy, in terms a screen can explain: never a value from the vault. */
 enum class CodesCopyProblem {
@@ -30,12 +41,14 @@ enum class CodesCopyProblem {
  * the previous copy and is published in [problem] without a value. Nothing here is logged.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions")
 class CodesCopy(
     private val keys: CodesKeyring,
     private val store: CodesStore,
     private val scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val onChange: () -> Unit = {},
 ) {
     /** One task at a time, in submission order: an enable and the disable after it cannot end swapped. */
     private val serial = dispatcher.limitedParallelism(1)
@@ -45,6 +58,48 @@ class CodesCopy(
     val problem: StateFlow<CodesCopyProblem?> = mutableProblem.asStateFlow()
 
     fun isEnabled(location: String): Boolean = store.enabled(codesAliasFor(location))
+
+    /** There is a copy to open for [location]: the option is on and the file is there. */
+    fun hasCopy(location: String): Boolean {
+        val alias = codesAliasFor(location)
+        return store.enabled(alias) && store.hasCopy(alias)
+    }
+
+    /**
+     * The codes in the copy of [location], decrypted with [cipher] already authorised by the biometric prompt. The
+     * plaintext bytes are zeroed before returning; a damaged copy, or a cipher that does not open it, gives
+     * [CodesOpen.Unreadable].
+     */
+    fun open(
+        location: String,
+        cipher: Cipher,
+    ): CodesOpen {
+        val alias = codesAliasFor(location)
+        var plain: ByteArray? = null
+        return try {
+            val file = store.read(alias) ?: return CodesOpen.Unreadable
+            plain = CodesCrypto.open(file, cipher, CodesCrypto.aadFor(alias)) ?: return CodesOpen.Unreadable
+            CodesSnapshot.decode(plain)?.let(CodesOpen::Ok) ?: CodesOpen.Unreadable
+        } catch (failure: IOException) {
+            CodesOpen.Unreadable
+        } finally {
+            plain?.fill(0)
+        }
+    }
+
+    /**
+     * The copy no longer opens (new fingerprints, unreadable file): the copy and the key are deleted, the option stays
+     * on, and the next unlock with the master password writes it again. Nothing of the copy is reported.
+     */
+    fun invalidate(location: String) {
+        val alias = codesAliasFor(location)
+        submit {
+            runCatching { keys.delete(alias) }
+            store.deleteCopy(alias)
+            mutableProblem.value = null
+            onChange()
+        }
+    }
 
     /** Turns the option on for [location] and writes the first copy. */
     fun enable(
@@ -79,6 +134,7 @@ class CodesCopy(
             runCatching { keys.delete(alias) }
             store.delete(alias)
             mutableProblem.value = null
+            onChange()
         }
     }
 
@@ -108,6 +164,7 @@ class CodesCopy(
         } finally {
             plain?.fill(0)
             snapshot.wipe()
+            onChange()
         }
     }
 }

@@ -6,6 +6,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.22.0] - 2026-12-10
+
+### Añadido
+
+- Android: con *Códigos con huella* activado, el botón *Códigos* de la lista de bóvedas y el acceso directo *Códigos* del icono de la app abren todos los códigos de doble factor con la huella, cada vez, sin desbloquear la bóveda ni escribir la contraseña maestra (ADR-0017).
+
+### Seguridad
+
+- La copia de los códigos se borra, y se vuelve a escribir en el siguiente desbloqueo con la contraseña maestra, cuando cambian las huellas o no se puede leer.
+
 ## [1.21.0] - 2026-12-10
 
 ### Añadido

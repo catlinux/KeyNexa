@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-10
+
+### Added
+
+- Android: with *Codes with fingerprint* on, the *Codes* button on the vault list and the *Codes* shortcut on the app icon open every two-factor code with the fingerprint, every time, without unlocking the vault and without the master password (ADR-0017).
+
+### Security
+
+- The codes copy is deleted, and written again at the next unlock with the master password, when the fingerprints change or it cannot be read.
+
 ## [1.21.0] - 2026-12-10
 
 ### Added

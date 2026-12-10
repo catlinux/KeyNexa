@@ -417,4 +417,10 @@
     <string name="codes_search_label">Buscar en tus códigos</string>
     <string name="codes_empty">Esta bóveda no tiene códigos de doble factor.</string>
     <string name="codes_written_at">Copia del %1$s</string>
+    <string name="codes_shortcut_short">Códigos</string>
+    <string name="codes_prompt_title">Ver los códigos</string>
+    <string name="codes_prompt_negative">Cancelar</string>
+    <string name="codes_choose_vault_title">¿Qué bóveda?</string>
+    <string name="codes_invalidated_message">No se pueden abrir los códigos con la huella. Si has cambiado las huellas del móvil, abre la bóveda una vez con la contraseña maestra y se volverán a guardar.</string>
+    <string name="codes_invalidated_ok">Aceptar</string>
 </resources>
