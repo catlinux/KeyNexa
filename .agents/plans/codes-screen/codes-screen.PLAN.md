@@ -87,7 +87,7 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
 
   Ejecutor: **AgentRelay, esfuerzo alto**, en dos tareas si no cabe en una (pantalla + navegación; ajustes + acceso directo + docs). Versión **1.21.0** (menor). CHANGELOG en/es, en «Added»/«Añadido».
 
-- [ ] **6. Revisión de seguridad de los pasos 3 a 5** · `docs/SECURITY_REVIEW.md` + traducción, `docs/THREAT_MODEL.md` + traducción (T31: de «Previsto» a lo hecho).
+- [x] **6. Revisión de seguridad de los pasos 3 a 5** (hecho 2026-12-10, 1.22.1; R17-R18 corregidos, A18-A21 aceptados, T31 hecho en Android; pendiente a mano: huella nueva registrada y elección entre dos bóvedas) · `docs/SECURITY_REVIEW.md` + traducción, `docs/THREAT_MODEL.md` + traducción (T31: de «Previsto» a lo hecho).
   - Hallazgos R17 y siguientes; riesgos aceptados A18 y siguientes.
   - Comprobar:
     - nada en claro en disco ni en registros;

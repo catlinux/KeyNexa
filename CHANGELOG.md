@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.22.1] - 2026-12-10
+
+### Fixed
+
+- Android: an unexpected failure of the Keystore, the files or the launcher while writing the codes copy no longer closes the app (it would again at every unlock); it shows as a problem of the copy in the settings.
+- Android: a Keystore that fails underneath no longer closes the app when the codes are opened; the copy is treated as unreadable.
+
+### Security
+
+- Security review of the codes copy and the codes screen (R17–R18, A18–A21 in `docs/SECURITY_REVIEW.md`); T31 is done on Android.
+
 ## [1.22.0] - 2026-12-10
 
 ### Added

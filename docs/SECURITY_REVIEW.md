@@ -2,7 +2,7 @@
 
 [English](SECURITY_REVIEW.md) | [Español](es/SECURITY_REVIEW.md)
 
-Three reviews are kept here. The first is the final review before the Android 1.0 (step B3 of the roadmap and the code part of step Z), done on 2026-10-18 on version 0.33.3; the fixes it led to are in 0.33.4 to 0.33.11. The second, [review of the desktop client](#desktop-review-2026-10-27), covers what came after it, and the third, [review of the two-factor codes and the updates](#two-factor-codes-and-updates-review-2026-12-09), what came after that.
+Four reviews are kept here. The first is the final review before the Android 1.0 (step B3 of the roadmap and the code part of step Z), done on 2026-10-18 on version 0.33.3; the fixes it led to are in 0.33.4 to 0.33.11. The second, [review of the desktop client](#desktop-review-2026-10-27), covers what came after it, the third, [review of the two-factor codes and the updates](#two-factor-codes-and-updates-review-2026-12-09), what came after that, and the fourth, [review of the codes screen](#codes-screen-review-2026-12-10), the copy of the codes opened with the fingerprint.
 
 ## Scope and method
 
@@ -136,6 +136,50 @@ Done on version 1.20.0; the fixes are in 1.20.1. It closes the security part of 
 - Two-factor codes on the phone: the Android editor (1.19.0), the import (1.20.0), a dense QR code, and a screen capture with the scanner open, which must come out black.
 - Updates end to end: an installed release offering and installing the next one on Windows and on Android, including an install while a save is queued.
 
+## Codes screen review (2026-12-10)
+
+Done on version 1.22.0; the fixes are in 1.22.1. It closes step 6 of the codes-screen plan ([ADR-0017](decisions/0017-codes-screen.md)) and the Android part of T31.
+
+- **Scope:** the codes copy and the codes screen of 1.20.4 to 1.22.0: `CodesSnapshot` in `core/vault`; `CodesCrypto`, `CodesKeys`, `CodesStore` and `CodesCopy` in `apps/android/.../security`; `CodesScreen` and `LockedCodes` in `ui/codes`; the *Codes with fingerprint* switch, the *Codes* button, the launcher shortcut and its intent in `MainActivity`.
+- **How:** the same method as above, with the secret followed from the open vault to the encrypted file and from the file, after the fingerprint, to the screen and the clipboard; every failure path of the Keystore and the files was read for what it leaves on disk and in memory.
+- **Who:** the same AI model (Claude Opus) for the owner; again **not an independent review**.
+
+### Findings fixed
+
+| # | Severity | Area | Finding | Fixed in |
+| --- | --- | --- | --- | --- |
+| R17 | Low | Codes copy | The copy is written in a coroutine scope without an exception handler. An undeclared failure of the Keystore, the files or the launcher's shortcut service would end the process, and again at every unlock, which refreshes the copy. Such a failure is now reported as *key unavailable* and the queue goes on, with a test. | 1.22.1 |
+| R18 | Low | Codes screen | Opening the codes caught only `GeneralSecurityException` when preparing the key, so a `ProviderException` from a failing Keystore closed the app at each tap on *Codes*. It is now handled like an unusable key. | 1.22.1 |
+
+### Accepted risks and open points
+
+| # | Severity | Point | Decision |
+| --- | --- | --- | --- |
+| A18 | Low | The public key encrypts without a prompt, so code that can write to the app's private folder could replace the copy with a forged or older one; it still cannot read it. | Accepted: writing there means the app's sandbox is already broken (T22). |
+| A19 | Info | The shortcut's action reaches the exported main activity, like the launcher's own intent, so another app can bring KeyNexa to the fingerprint prompt of the codes; that ends an edit in progress that was not saved. It learns nothing and the fingerprint is still asked. | Accepted. |
+| A20 | Info | With *Allow screenshots* on (off by default), the recents thumbnail can show the codes screen, as it can any vault screen. | Accepted: the owner's choice. |
+| A21 | Info | An entry whose title, user name or account is longer than the copy allows (512 characters), or whose secret is outside 1 to 128 bytes, is left out of the copy without a notice. | Accepted: its code still shows in the open vault; a notice can come later. |
+
+### Checked without findings
+
+- **Key:** RSA-2048 in the Android Keystore, decrypt only, `BIOMETRIC_STRONG` for every use (no PIN or pattern instead), invalidated when fingerprints are enrolled, usable only on an unlocked device, StrongBox when there is one. The prompt carries a `CryptoObject`, so the key itself checks the fingerprint, not a callback the app could be fooled into.
+- **Envelope and format:** a fresh AES-256 key and IV for each write, associated data bound to the vault's alias, a strict parser with fixed lengths that rejects a damaged file as a whole, and the data key and the plaintext zeroed; the snapshot format is the one of step 3, strict, bounded and fuzzed.
+- **Storage:** `noBackupFilesDir` (outside backup and device transfer), atomic rename, file names from a hash of the location, nothing in clear on disk.
+- **Lifecycle:** turning the option off or removing the vault deletes the key, the copy and the mark; an invalidated key or an unreadable copy deletes the copy and the key and keeps the option; writes run in the order they were asked; the copy follows the open vault by identity.
+- **Screen:** only codes, never secrets or passwords; a copied code is a sensitive clip with the clipboard timer; the decrypted snapshot is zeroed when the screen leaves and when the app stops, which also cancels a pending prompt; the vault that is already open shows its live codes.
+- **Shortcut:** dynamic, present only while a copy exists, and its intent carries no vault, location or code; a recreated activity does not repeat it.
+- **Logging:** nothing in this code logs.
+
+### Checked on the phone
+
+Over adb with a fictitious vault, on 2026-12-10: the codes match the desktop's; the encrypted file (522 bytes) holds nothing in clear; with the vault locked, the fingerprint opens the codes and the date of the copy shows; *Cancel* goes back to the start; going to the background closes the codes; the shortcut exists only with a copy and asks for the fingerprint. The two-factor hand checks of the previous review (editor, import, dense QR code, black capture with the scanner open) were also done that day.
+
+### Still to check by hand
+
+- Enrolling a new fingerprint: the copy must be refused with its message, and written again at the next unlock with the master password.
+- The choice of vault, with two vaults that keep a copy.
+- Updates end to end, as in the previous review.
+
 ## Verdict
 
-No high-severity finding is open in any of the three reviews. The Android 1.0 shipped after the first one. The owner accepted point A15 (option a). For the desktop to leave pre-release: the hand checks above, decision D9, A8's follow-up, and the independent review the roadmap asks for (another model or a person), which none of these reviews is.
+No high-severity finding is open in any of the four reviews. The Android 1.0 shipped after the first one. The owner accepted point A15 (option a). For the desktop to leave pre-release: the hand checks above, decision D9, A8's follow-up, and the independent review the roadmap asks for (another model or a person), which none of these reviews is.

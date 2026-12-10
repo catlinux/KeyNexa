@@ -2,7 +2,7 @@
 
 [English](../SECURITY_REVIEW.md) | [Español](SECURITY_REVIEW.md)
 
-Aquí se guardan tres revisiones. La primera es la revisión final antes de la 1.0 de Android (paso B3 de la hoja de ruta y la parte de código del paso Z), hecha el 2026-10-18 sobre la versión 0.33.3; los arreglos que provocó están en la 0.33.4 a la 0.33.11. La segunda, la [revisión del cliente de escritorio](#revisión-del-escritorio-2026-10-27), cubre lo que vino después, y la tercera, la [revisión de los códigos de doble factor y de las actualizaciones](#revisión-de-los-códigos-de-doble-factor-y-de-las-actualizaciones-2026-12-09), lo que vino tras ella.
+Aquí se guardan cuatro revisiones. La primera es la revisión final antes de la 1.0 de Android (paso B3 de la hoja de ruta y la parte de código del paso Z), hecha el 2026-10-18 sobre la versión 0.33.3; los arreglos que provocó están en la 0.33.4 a la 0.33.11. La segunda, la [revisión del cliente de escritorio](#revisión-del-escritorio-2026-10-27), cubre lo que vino después, la tercera, la [revisión de los códigos de doble factor y de las actualizaciones](#revisión-de-los-códigos-de-doble-factor-y-de-las-actualizaciones-2026-12-09), lo que vino tras ella, y la cuarta, [revisión de la pantalla de códigos](#revisión-de-la-pantalla-de-códigos-2026-12-10), la copia de los códigos que se abre con la huella.
 
 ## Alcance y método
 
@@ -136,6 +136,50 @@ Hecha sobre la versión 1.20.0; los arreglos están en la 1.20.1. Cierra la part
 - Códigos de doble factor en el móvil: el editor de Android (1.19.0), la importación (1.20.0), un código QR denso y una captura de pantalla con el escáner abierto, que debe salir negra.
 - Actualizaciones de punta a punta: una versión instalada que ofrece e instala la siguiente en Windows y en Android, incluida una instalación con un guardado en cola.
 
+## Revisión de la pantalla de códigos (2026-12-10)
+
+Hecha sobre la versión 1.22.0; los arreglos están en la 1.22.1. Cierra el paso 6 del plan de la pantalla de códigos ([ADR-0017](decisions/0017-codes-screen.md)) y la parte de Android de T31.
+
+- **Alcance:** la copia y la pantalla de los códigos de la 1.20.4 a la 1.22.0: `CodesSnapshot` en `core/vault`; `CodesCrypto`, `CodesKeys`, `CodesStore` y `CodesCopy` en `apps/android/.../security`; `CodesScreen` y `LockedCodes` en `ui/codes`; el interruptor *Códigos con huella*, el botón *Códigos*, el acceso directo y su intent en `MainActivity`.
+- **Cómo:** el mismo método de arriba, siguiendo el secreto desde la bóveda abierta hasta el archivo cifrado y desde el archivo, tras la huella, hasta la pantalla y el portapapeles; se leyó cada camino de fallo del Keystore y de los archivos para ver qué deja en disco y en memoria.
+- **Quién:** el mismo modelo de IA (Claude Opus) para el titular; de nuevo, **no es una revisión independiente**.
+
+### Hallazgos corregidos
+
+| # | Gravedad | Área | Hallazgo | Corregido en |
+| --- | --- | --- | --- | --- |
+| R17 | Baja | Copia de los códigos | La copia se escribe en un ámbito de corrutinas sin manejador de excepciones. Un fallo no declarado del Keystore, de los archivos o del servicio de accesos directos del lanzador cerraría el proceso, y otra vez en cada desbloqueo, que renueva la copia. Ahora ese fallo se publica como *llave no disponible* y la cola sigue, con una prueba. | 1.22.1 |
+| R18 | Baja | Pantalla de códigos | Al abrir los códigos solo se capturaba `GeneralSecurityException` al preparar la llave, así que una `ProviderException` de un Keystore que falla cerraba la app en cada pulsación de *Códigos*. Ahora se trata como una llave inutilizable. | 1.22.1 |
+
+### Riesgos aceptados y puntos abiertos
+
+| # | Gravedad | Punto | Decisión |
+| --- | --- | --- | --- |
+| A18 | Baja | La llave pública cifra sin pedir nada, así que un código que pueda escribir en la carpeta privada de la app podría cambiar la copia por una falsa o más antigua; aun así no puede leerla. | Aceptado: escribir ahí supone que el aislamiento de la app ya está roto (T22). |
+| A19 | Info | La acción del acceso directo llega a la actividad principal exportada, como el propio intent del lanzador, así que otra app puede llevar KeyNexa a la petición de huella de los códigos; eso acaba una edición en curso que no se había guardado. No averigua nada y la huella se sigue pidiendo. | Aceptado. |
+| A20 | Info | Con *Permitir capturas* activado (desactivado por defecto), la miniatura de recientes puede mostrar la pantalla de códigos, como cualquier pantalla de la bóveda. | Aceptado: es decisión del titular. |
+| A21 | Info | Una entrada cuyo título, usuario o cuenta supera lo que admite la copia (512 caracteres), o cuyo secreto no está entre 1 y 128 bytes, se queda fuera de la copia sin aviso. | Aceptado: su código se sigue viendo en la bóveda abierta; el aviso puede llegar más adelante. |
+
+### Comprobado sin hallazgos
+
+- **Llave:** RSA-2048 en el Keystore de Android, solo para descifrar, `BIOMETRIC_STRONG` en cada uso (sin PIN ni patrón en su lugar), invalidada al registrar huellas, utilizable solo con el dispositivo desbloqueado y en StrongBox si lo hay. La petición lleva un `CryptoObject`, así que es la propia llave la que comprueba la huella, no una respuesta con la que se pudiera engañar a la app.
+- **Sobre y formato:** llave AES-256 e IV nuevos en cada escritura, datos asociados ligados al alias de la bóveda, un lector estricto de longitudes fijas que rechaza entero un archivo dañado, y la llave de datos y el texto en claro puestos a cero; el formato de la copia es el del paso 3, estricto, acotado y probado con fuzzing.
+- **Almacenamiento:** `noBackupFilesDir` (fuera de la copia de seguridad y de la transferencia entre dispositivos), renombrado atómico, nombres de archivo a partir de un hash de la ubicación, nada en claro en disco.
+- **Ciclo de vida:** desactivar la opción o quitar la bóveda borra la llave, la copia y la marca; una llave invalidada o una copia ilegible borran la copia y la llave y mantienen la opción; las escrituras se hacen en el orden en que se piden; la copia sigue a la bóveda abierta por identidad.
+- **Pantalla:** solo códigos, nunca secretos ni contraseñas; un código copiado es un recorte sensible con el temporizador del portapapeles; la copia descifrada se pone a cero al salir de la pantalla y cuando la app se detiene, lo que además cancela una petición pendiente; la bóveda que ya está abierta muestra sus códigos en vivo.
+- **Acceso directo:** dinámico, solo existe mientras hay una copia, y su intent no lleva bóveda, ubicación ni código; una actividad recreada no lo repite.
+- **Registro:** nada de este código escribe en el registro.
+
+### Comprobado en el móvil
+
+Por adb con una bóveda ficticia, el 2026-12-10: los códigos coinciden con los del escritorio; el archivo cifrado (522 bytes) no contiene nada en claro; con la bóveda bloqueada, la huella abre los códigos y se ve la fecha de la copia; *Cancelar* vuelve al inicio; pasar a segundo plano cierra los códigos; el acceso directo solo existe con copia y pide la huella. Ese día también se hicieron las comprobaciones a mano de los códigos de doble factor de la revisión anterior (editor, importación, QR denso, captura negra con el escáner abierto).
+
+### Pendiente de comprobar a mano
+
+- Registrar una huella nueva: la copia se debe rechazar con su mensaje y volver a escribirse en el siguiente desbloqueo con la contraseña maestra.
+- La elección de bóveda, con dos bóvedas que guarden copia.
+- Las actualizaciones de punta a punta, como en la revisión anterior.
+
 ## Veredicto
 
-No queda abierto ningún hallazgo de gravedad alta en ninguna de las tres revisiones. La 1.0 de Android salió tras la primera. El titular aceptó el punto A15 (opción a). Para que el escritorio deje de ser una versión preliminar: las comprobaciones a mano de arriba, la decisión D9, lo que queda de A8 y la revisión independiente que pide la hoja de ruta (otro modelo o una persona), que ninguna de estas revisiones es.
+No queda abierto ningún hallazgo de gravedad alta en ninguna de las cuatro revisiones. La 1.0 de Android salió tras la primera. El titular aceptó el punto A15 (opción a). Para que el escritorio deje de ser una versión preliminar: las comprobaciones a mano de arriba, la decisión D9, lo que queda de A8 y la revisión independiente que pide la hoja de ruta (otro modelo o una persona), que ninguna de estas revisiones es.

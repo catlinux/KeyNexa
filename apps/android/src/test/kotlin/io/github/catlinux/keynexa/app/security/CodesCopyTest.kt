@@ -150,6 +150,25 @@ class CodesCopyTest {
     }
 
     @Test
+    fun anUndeclaredFailureIsReportedAndTheQueueGoesOn() {
+        val store = store()
+        val failing =
+            object : CodesKeyring {
+                override fun publicKey(alias: String): PublicKey = error("vendor keystore")
+
+                override fun delete(alias: String) = Unit
+            }
+        val copy = copy(store, failing)
+
+        copy.enable(location, vault())
+
+        assertEquals(CodesCopyProblem.KeyUnavailable, copy.problem.value)
+        copy.disable(location)
+        assertFalse(store.enabled(alias))
+        assertNull(copy.problem.value)
+    }
+
+    @Test
     fun hasCopyNeedsTheOptionOnAndTheFile() {
         val store = store()
         val copy = copy(store)

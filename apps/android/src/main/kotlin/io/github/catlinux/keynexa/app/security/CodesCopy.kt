@@ -138,8 +138,17 @@ class CodesCopy(
         }
     }
 
+    // The Keystore, the files and the launcher's shortcuts can fail in ways no signature declares. Uncaught, such a
+    // failure would end the process, and again at every unlock, which refreshes the copy.
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun submit(block: () -> Unit) {
-        scope.launch(serial) { block() }
+        scope.launch(serial) {
+            try {
+                block()
+            } catch (unexpected: RuntimeException) {
+                mutableProblem.value = CodesCopyProblem.KeyUnavailable
+            }
+        }
     }
 
     @Suppress("SwallowedException")

@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.time.Instant
 import javax.crypto.Cipher
 import kotlin.coroutines.resume
@@ -194,7 +195,6 @@ private fun InvalidationDialog(onDismiss: () -> Unit) {
  * Asks for the fingerprint around [container.codesKeys]'s cipher, then opens the copy. A key that was invalidated or
  * is missing, and a copy that does not decrypt or parse, delete the copy and the key but keep the option on.
  */
-@Suppress("SwallowedException")
 private suspend fun attempt(
     container: AppContainer,
     vault: KnownVault,
@@ -203,14 +203,11 @@ private suspend fun attempt(
     keep: (BiometricPrompt?) -> Unit,
 ): Attempt {
     val location = vault.location.value
-    val cipher =
-        try {
-            container.codesKeys.decryptCipher(codesAliasFor(location))
-        } catch (unusable: GeneralSecurityException) {
-            // A missing key or one invalidated by new fingerprints (KeyPermanentlyInvalidatedException).
-            container.codesCopy.invalidate(location)
-            return Attempt.Unreadable
-        }
+    val cipher = decryptCipherOrNull(container, location)
+    if (cipher == null) {
+        container.codesCopy.invalidate(location)
+        return Attempt.Unreadable
+    }
     if (activity == null) return Attempt.Cancelled
     val authorised = prompt(activity, cipher, texts, keep) ?: return Attempt.Cancelled
     return when (val result = withContext(Dispatchers.IO) { container.codesCopy.open(location, authorised) }) {
@@ -221,6 +218,23 @@ private suspend fun attempt(
         }
     }
 }
+
+/**
+ * The cipher of the vault's codes key, or null when the key is missing, was invalidated by new fingerprints
+ * (KeyPermanentlyInvalidatedException) or the Keystore fails underneath: the copy cannot be opened either way.
+ */
+@Suppress("SwallowedException")
+private fun decryptCipherOrNull(
+    container: AppContainer,
+    location: String,
+): Cipher? =
+    try {
+        container.codesKeys.decryptCipher(codesAliasFor(location))
+    } catch (unusable: GeneralSecurityException) {
+        null
+    } catch (unusable: ProviderException) {
+        null
+    }
 
 /**
  * The system prompt with BIOMETRIC_STRONG only, and a crypto object so the cipher is usable only after it. Returns the

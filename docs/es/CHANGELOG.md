@@ -6,6 +6,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.22.1] - 2026-12-10
+
+### Corregido
+
+- Android: un fallo inesperado del Keystore, de los archivos o del lanzador al escribir la copia de los códigos ya no cierra la app (lo haría en cada desbloqueo); se muestra como un problema de la copia en los ajustes.
+- Android: un Keystore que falla por debajo ya no cierra la app al abrir los códigos; la copia se trata como ilegible.
+
+### Seguridad
+
+- Revisión de seguridad de la copia y la pantalla de los códigos (R17–R18, A18–A21 en `docs/es/SECURITY_REVIEW.md`); T31 está hecho en Android.
+
 ## [1.22.0] - 2026-12-10
 
 ### Añadido
