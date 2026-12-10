@@ -167,6 +167,7 @@
     <string name="codes_search_label">Search your codes</string>
     <string name="codes_empty">No two-factor codes in this vault</string>
     <string name="codes_written_at">Copy from %1$s</string>
+    <string name="codes_edit_entry">Edit entry %1$s</string>
     <string name="codes_invalidated_message">The codes copy no longer opens (Windows Hello changed). Open the vault with the master password and turn on Codes with Windows Hello again in Settings.</string>
     <string name="edit_totp_title">Two-factor code (TOTP)</string>
     <string name="edit_totp_none">No code yet.</string>

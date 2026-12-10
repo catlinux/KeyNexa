@@ -161,6 +161,7 @@ fun OpenVaultScreens(
                     )
                 },
                 onBack = back,
+                onEdit = { navigator.push(Screen.EntryEdit(it.entryId, null)) },
             )
         }
         else -> Unit

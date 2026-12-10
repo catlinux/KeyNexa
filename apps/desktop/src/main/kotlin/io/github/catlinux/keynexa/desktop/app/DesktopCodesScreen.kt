@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_back
+import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_edit_entry
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_empty
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_search_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_title
@@ -53,6 +61,9 @@ private val BlockGap = 16.dp
 private val ItemGap = 8.dp
 private val TextGap = 2.dp
 private val TouchTarget = 44.dp
+
+/** The pencil of a code is a full touch target on its own, as the design grid asks for every button. */
+private val EditTarget = 48.dp
 private val RowPaddingVertical = 10.dp
 private const val SECOND_MILLIS = 1_000L
 private const val URGENT_SECONDS = 5
@@ -60,10 +71,27 @@ private const val DIVIDER_ALPHA = 0.2f
 private const val SUBTITLE_SEPARATOR = " · "
 
 /**
+ * The pencil of the *Edit entry* button. The desktop build has no Material icons dependency, so the shape is drawn
+ * here: a small pencil with its tip at the bottom left, tinted by [Icon].
+ */
+private val PencilIcon: ImageVector =
+    ImageVector
+        .Builder(
+            name = "Pencil",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).addPath(
+            pathData = addPathNodes("M3.8 20.2 L4.6 15.6 L16 4.2 L19.8 8 L8.4 19.4 Z"),
+            fill = SolidColor(Color.Black),
+        ).build()
+
+/**
  * Every two-factor code of the open vault on one screen (ADR-0017), as on Android: a row per code with its countdown,
  * a search field and a click to copy. A stateless screen: the codes come in [snapshot], which the caller wipes when
  * the screen goes away, and nothing is logged or kept here. [writtenAt] says when a copy was read, or is null for live
- * codes.
+ * codes. [onEdit] opens the entry of a code in the editor when the vault is open, and is null when it is not.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -73,6 +101,7 @@ internal fun DesktopCodesScreen(
     onCopy: (CodeItem, String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: ((CodeItem) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -108,7 +137,7 @@ internal fun DesktopCodesScreen(
             when {
                 snapshot.items.isEmpty() -> CodesNotice(text = stringResource(Res.string.codes_empty))
                 shown.isEmpty() -> CodesNotice(text = stringResource(Res.string.search_no_results))
-                else -> CodesList(items = shown, nowMillis = nowMillis, onCopy = onCopy)
+                else -> CodesList(items = shown, nowMillis = nowMillis, onCopy = onCopy, onEdit = onEdit)
             }
         }
     }
@@ -140,10 +169,11 @@ private fun CodesList(
     items: List<CodeItem>,
     nowMillis: Long,
     onCopy: (CodeItem, String) -> Unit,
+    onEdit: ((CodeItem) -> Unit)?,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(items, key = { it.entryId }) { item ->
-            CodeRow(item = item, nowMillis = nowMillis, onCopy = { code -> onCopy(item, code) })
+            CodeRow(item = item, nowMillis = nowMillis, onCopy = { code -> onCopy(item, code) }, onEdit = onEdit)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = DIVIDER_ALPHA))
         }
     }
@@ -151,16 +181,19 @@ private fun CodesList(
 
 /**
  * One code: its title, its user name and account, the current code and the seconds it has left. The whole row copies
- * the code; the code never goes into a description or a notice.
+ * the code; the code never goes into a description or a notice. The pencil, when there is one, opens the entry instead
+ * of copying.
  */
 @Composable
 private fun CodeRow(
     item: CodeItem,
     nowMillis: Long,
     onCopy: (String) -> Unit,
+    onEdit: ((CodeItem) -> Unit)?,
 ) {
     val totp = item.config.codeAt(Instant.ofEpochMilli(nowMillis))
     val urgent = totp.secondsRemaining <= URGENT_SECONDS
+    val title = item.title.ifEmpty { stringResource(Res.string.entry_detail_untitled) }
     Row(
         modifier =
             Modifier
@@ -176,7 +209,7 @@ private fun CodeRow(
             verticalArrangement = Arrangement.spacedBy(TextGap),
         ) {
             Text(
-                text = item.title.ifEmpty { stringResource(Res.string.entry_detail_untitled) },
+                text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -207,6 +240,24 @@ private fun CodeRow(
                 color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (onEdit != null) {
+            EditEntryButton(item = item, title = title, onEdit = onEdit)
+        }
+    }
+}
+
+/** The pencil that opens the entry of [item]: its own button, so a click on it never copies the code. */
+@Composable
+private fun EditEntryButton(
+    item: CodeItem,
+    title: String,
+    onEdit: (CodeItem) -> Unit,
+) {
+    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(EditTarget)) {
+        Icon(
+            imageVector = PencilIcon,
+            contentDescription = stringResource(Res.string.codes_edit_entry, title),
+        )
     }
 }
 

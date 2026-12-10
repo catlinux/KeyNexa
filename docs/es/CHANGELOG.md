@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.25.0] - 2026-12-10
+
+### Añadido
+
+- La pantalla *Códigos* de una bóveda abierta tiene un botón *Editar entrada* en cada código, para corregir o quitar un código de su entrada (Android y escritorio).
+
 ## [1.24.1] - 2026-12-10
 
 ### Corregido

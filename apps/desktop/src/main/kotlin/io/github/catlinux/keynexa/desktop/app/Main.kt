@@ -691,6 +691,10 @@ private fun KeyNexaScreen(
                     writtenAt = null,
                     onCopy = { item, code -> view.copy(code, item.title, sensitive = true) },
                     onBack = onCloseCodes,
+                    onEdit = { item ->
+                        view.editEntry(state.current, item.entryId)
+                        onCloseCodes()
+                    },
                 )
             } else {
                 DesktopVaultScreen(

@@ -26,6 +26,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import io.github.catlinux.keynexa.app.AppContainer
 import io.github.catlinux.keynexa.app.ClipboardGuard
 import io.github.catlinux.keynexa.app.R
+import io.github.catlinux.keynexa.app.nav.Screen
 import io.github.catlinux.keynexa.platform.codes.CodesOpen
 import io.github.catlinux.keynexa.platform.codes.codesAliasFor
 import io.github.catlinux.keynexa.session.KnownVault
@@ -143,6 +144,7 @@ private fun LiveCodes(
         writtenAt = null,
         onCopy = { item, code -> copyCode(context, container, item.title, code) },
         onBack = onClose,
+        onEdit = { container.navigator.push(Screen.EntryEdit(it.entryId, null)) },
         modifier = modifier,
     )
 }

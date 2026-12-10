@@ -420,6 +420,7 @@
     <string name="codes_search_label">Buscar en tus códigos</string>
     <string name="codes_empty">Esta bóveda no tiene códigos de doble factor.</string>
     <string name="codes_written_at">Copia del %1$s</string>
+    <string name="codes_edit_entry">Editar entrada %1$s</string>
     <string name="codes_shortcut_short">Códigos</string>
     <string name="codes_prompt_title">Ver los códigos</string>
     <string name="codes_prompt_negative">Cancelar</string>

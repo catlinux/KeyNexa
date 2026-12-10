@@ -141,6 +141,10 @@ private fun LiveCodes(
         writtenAt = null,
         onCopy = { item, code -> view.copy(code, item.title, sensitive = true) },
         onBack = onClose,
+        onEdit = { item ->
+            view.editEntry(vault, item.entryId)
+            onClose()
+        },
         modifier = modifier,
     )
 }

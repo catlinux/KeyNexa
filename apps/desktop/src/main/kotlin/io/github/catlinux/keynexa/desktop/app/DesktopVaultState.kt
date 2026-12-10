@@ -8,6 +8,7 @@ import io.github.catlinux.keynexa.desktop.ClipboardTimer
 import io.github.catlinux.keynexa.session.VaultSession
 import io.github.catlinux.keynexa.vault.Group
 import io.github.catlinux.keynexa.vault.Vault
+import io.github.catlinux.keynexa.vault.groupOfEntry
 import java.awt.Desktop
 import java.io.IOException
 import java.util.UUID
@@ -196,6 +197,18 @@ internal class DesktopVaultState(
     /** Opens the form for the selected entry. */
     fun startEdit() {
         if (selectedEntry == null) return
+        mode = DetailMode.Edit(isNew = false)
+    }
+
+    /** Opens the form for [entryId] wherever [vault] holds it, so the row of a code can jump to its entry. */
+    fun editEntry(
+        vault: Vault,
+        entryId: UUID,
+    ) {
+        val group = groupOfEntry(vault, entryId) ?: return
+        query = ""
+        selectedGroup = group
+        selectedEntry = entryId
         mode = DetailMode.Edit(isNew = false)
     }
 

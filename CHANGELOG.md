@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-10
+
+### Added
+
+- The *Codes* screen of an open vault has an *Edit entry* button on each code, to fix or remove a code from its entry (Android and desktop).
+
 ## [1.24.1] - 2026-12-10
 
 ### Fixed
