@@ -6,6 +6,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.24.0] - 2026-12-10
+
+### Añadido
+
+- Escritorio: con *Códigos con Windows Hello* activado, el botón *Códigos* de la lista de bóvedas abre todos los códigos de doble factor con Windows Hello, cada vez, sin desbloquear la bóveda ni escribir la contraseña maestra (ADR-0017).
+
+### Seguridad
+
+- los códigos descifrados se cierran al minimizar la ventana, al bloquearse o suspenderse Windows, o tras el tiempo de inactividad.
+
 ## [1.23.0] - 2026-12-10
 
 ### Añadido

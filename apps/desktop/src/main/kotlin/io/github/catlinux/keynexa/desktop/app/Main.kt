@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import io.github.catlinux.keynexa.desktop.CodesKeyCreate
@@ -47,6 +48,7 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_p
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_user_name
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_open_existing
 import io.github.catlinux.keynexa.desktop.app.generated.resources.instance_already_open
+import io.github.catlinux.keynexa.platform.codes.CodesCopy
 import io.github.catlinux.keynexa.platform.codes.codesAliasFor
 import io.github.catlinux.keynexa.session.CloudBackupSource
 import io.github.catlinux.keynexa.session.KnownVault
@@ -131,10 +133,12 @@ private fun ApplicationScope.KeyNexaWindow(
     val syncStatus by container.cloudSync.status.collectAsState()
     val settings = container.settings
     val idle = remember { IdleTimer() }
+    val windowState = rememberWindowState(size = WindowSize)
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<KnownVault?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var codesOpen by remember { mutableStateOf(false) }
+    var lockedCodes by remember { mutableStateOf<KnownVault?>(null) }
     var cloudOpen by remember { mutableStateOf(false) }
     var cloudPickerOpen by remember { mutableStateOf(false) }
     var cloudConfigured by remember { mutableStateOf(false) }
@@ -446,6 +450,7 @@ private fun ApplicationScope.KeyNexaWindow(
         selected = null
         settingsOpen = false
         codesOpen = false
+        lockedCodes = null
         container.clipboard.clearNow()
         session.lock()
     }
@@ -457,18 +462,22 @@ private fun ApplicationScope.KeyNexaWindow(
             val open = state as? SessionState.Open
             val shortcut = shortcutOf(event)
             when {
+                lockedCodes != null && escape -> {
+                    lockedCodes = null
+                    true
+                }
                 codesOpen && escape -> {
                     codesOpen = false
                     true
                 }
-                open != null && !codesOpen && shortcut != null -> {
+                open != null && !codesOpen && lockedCodes == null && shortcut != null -> {
                     runShortcut(shortcut, view, open.current, userNameLabel, passwordLabel, lockNow, syncNow)
                     true
                 }
                 else -> false
             }
         },
-        state = rememberWindowState(size = WindowSize),
+        state = windowState,
         title = stringResource(Res.string.app_name) + " " + AppVersion.current,
         icon = windowIcon,
     ) {
@@ -483,8 +492,21 @@ private fun ApplicationScope.KeyNexaWindow(
         }
         LaunchedEffect(Unit) {
             container.systemEvents.listen(
-                onSessionLocked = { if (container.settings.lockOnWindowsLock) SwingUtilities.invokeLater(lockNow) },
-                onSuspend = { if (container.settings.lockOnSuspend) SwingUtilities.invokeLater(lockNow) },
+                onSessionLocked = {
+                    SwingUtilities.invokeLater {
+                        // The codes never stay open on a session lock, whatever the vault settings say.
+                        codesOpen = false
+                        lockedCodes = null
+                        if (container.settings.lockOnWindowsLock) lockNow()
+                    }
+                },
+                onSuspend = {
+                    SwingUtilities.invokeLater {
+                        codesOpen = false
+                        lockedCodes = null
+                        if (container.settings.lockOnSuspend) lockNow()
+                    }
+                },
             )
         }
         LaunchedEffect(Unit) {
@@ -544,6 +566,7 @@ private fun ApplicationScope.KeyNexaWindow(
                             session = session,
                             state = state,
                             knownVaults = container.knownVaults,
+                            container = container,
                             selected = selected,
                             onSelect = { selected = it },
                             onLock = lockNow,
@@ -561,6 +584,11 @@ private fun ApplicationScope.KeyNexaWindow(
                             onOpenCodes = { codesOpen = true },
                             onCloseCodes = { codesOpen = false },
                             onForgetCodes = { location -> container.codesCopy.forget(location.value) },
+                            lockedCodes = lockedCodes,
+                            onOpenLockedCodes = { lockedCodes = it },
+                            onCloseLockedCodes = { lockedCodes = null },
+                            windowState = windowState,
+                            idle = idle,
                         )
                     }
                 }
@@ -610,6 +638,7 @@ private fun KeyNexaScreen(
     session: VaultSession,
     state: SessionState,
     knownVaults: KnownVaults,
+    container: DesktopContainer,
     selected: KnownVault?,
     onSelect: (KnownVault?) -> Unit,
     onLock: () -> Unit,
@@ -627,6 +656,11 @@ private fun KeyNexaScreen(
     onOpenCodes: () -> Unit,
     onCloseCodes: () -> Unit,
     onForgetCodes: (VaultLocation) -> Unit,
+    lockedCodes: KnownVault?,
+    onOpenLockedCodes: (KnownVault) -> Unit,
+    onCloseLockedCodes: () -> Unit,
+    windowState: WindowState,
+    idle: IdleTimer,
 ) {
     val unlockVault =
         when (state) {
@@ -634,7 +668,20 @@ private fun KeyNexaScreen(
             is SessionState.Failed -> state.vault
             else -> selected
         }
+    val lockedIdleMinutes =
+        container.settings.lockAfterIdleMinutes.takeIf { it > 0 } ?: LOCKED_CODES_IDLE_MINUTES
     when {
+        lockedCodes != null ->
+            DesktopLockedCodes(
+                container = container,
+                vault = lockedCodes,
+                open = state as? SessionState.Open,
+                view = view,
+                windowState = windowState,
+                idle = idle,
+                idleMinutes = lockedIdleMinutes,
+                onClose = onCloseLockedCodes,
+            )
         state is SessionState.Open ->
             if (codesOpen) {
                 val snapshot = remember(state.current) { state.current.codesSnapshot(Instant.now()) }
@@ -688,6 +735,8 @@ private fun KeyNexaScreen(
             KeyNexaHome(
                 session = session,
                 knownVaults = knownVaults,
+                codesCopy = container.codesCopy,
+                codesRevision = container.codesRevision,
                 onSelect = onSelect,
                 onSettings = onSettings,
                 reminder = reminder,
@@ -695,6 +744,7 @@ private fun KeyNexaScreen(
                 parent = parent,
                 onBringFromCloud = onBringFromCloud,
                 onForgetCodes = onForgetCodes,
+                onOpenCodes = onOpenLockedCodes,
             )
     }
 }
@@ -705,6 +755,8 @@ private fun KeyNexaScreen(
 private fun KeyNexaHome(
     session: VaultSession,
     knownVaults: KnownVaults,
+    codesCopy: CodesCopy,
+    codesRevision: Int,
     onSelect: (KnownVault) -> Unit,
     onSettings: () -> Unit,
     reminder: (@Composable () -> Unit)?,
@@ -712,9 +764,18 @@ private fun KeyNexaHome(
     parent: Frame,
     onBringFromCloud: (() -> Unit)?,
     onForgetCodes: (VaultLocation) -> Unit,
+    onOpenCodes: (KnownVault) -> Unit,
 ) {
     var vaults by remember { mutableStateOf(knownVaults.all()) }
+    var codesVaults by remember { mutableStateOf<List<KnownVault>>(emptyList()) }
     var creating by remember { mutableStateOf(false) }
+    // Read off the interface thread, each time the home is shown, a vault is removed or a copy changes.
+    LaunchedEffect(vaults, codesRevision) {
+        codesVaults =
+            withContext(Dispatchers.IO) {
+                vaults.filter { codesCopy.hasCopy(it.location.value) }
+            }
+    }
     if (creating) {
         DesktopCreateVaultScreen(
             parent = parent,
@@ -750,6 +811,8 @@ private fun KeyNexaHome(
             },
             onOpen = onSelect,
             onBringFromCloud = onBringFromCloud,
+            codesVaults = codesVaults,
+            onOpenCodes = onOpenCodes,
         )
     }
 }

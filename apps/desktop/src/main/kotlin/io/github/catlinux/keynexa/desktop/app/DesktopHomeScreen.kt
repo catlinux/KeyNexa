@@ -38,9 +38,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
 import io.github.catlinux.keynexa.desktop.app.generated.resources.app_name
+import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.group_settings
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_bring_from_cloud
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_cancel
+import io.github.catlinux.keynexa.desktop.app.generated.resources.home_codes_choose_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_create_new
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_empty_message
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_open_existing
@@ -79,6 +81,9 @@ private val ActionHeight = 54.dp
 private val ActionCorner = 14.dp
 private val ContentWidth = 480.dp
 
+/** How tall the list of vaults with codes may grow inside its dialog before it scrolls. */
+private val CodesDialogHeight = 320.dp
+
 /**
  * The vaults this desktop app knows about, with the look of the Android home screen: the brand, the list in a card
  * and the actions to add one. Clicking a vault reports it through [onOpen]; unlocking it is a later screen.
@@ -95,8 +100,11 @@ fun DesktopHomeScreen(
     onBringFromCloud: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     reminder: (@Composable () -> Unit)? = null,
+    codesVaults: List<KnownVault> = emptyList(),
+    onOpenCodes: (KnownVault) -> Unit = {},
 ) {
     var askedToRemove by remember { mutableStateOf<KnownVault?>(null) }
+    var askedForCodes by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = ContentWidth).fillMaxHeight().padding(horizontal = ScreenPadding),
@@ -126,6 +134,7 @@ fun DesktopHomeScreen(
                 onCreateNew = onCreateNew,
                 onBringFromCloud = onBringFromCloud,
                 onSettings = onSettings,
+                onCodes = codesAction(codesVaults, { askedForCodes = true }, onOpenCodes),
             )
         }
     }
@@ -139,7 +148,32 @@ fun DesktopHomeScreen(
             onDismiss = { askedToRemove = null },
         )
     }
+    if (askedForCodes) {
+        CodesVaultDialog(
+            vaults = codesVaults,
+            onPick = { vault ->
+                askedForCodes = false
+                onOpenCodes(vault)
+            },
+            onDismiss = { askedForCodes = false },
+        )
+    }
 }
+
+/**
+ * What the Codes button does: nothing without a copy, the only vault when one has it, and the question when several
+ * do.
+ */
+private fun codesAction(
+    vaults: List<KnownVault>,
+    ask: () -> Unit,
+    open: (KnownVault) -> Unit,
+): (() -> Unit)? =
+    when {
+        vaults.isEmpty() -> null
+        vaults.size == 1 -> ({ open(vaults.first()) })
+        else -> ask
+    }
 
 /** The brand and the app name. */
 @Composable
@@ -276,13 +310,15 @@ private fun EmptyVaults(modifier: Modifier = Modifier) {
     }
 }
 
-/** The ways to add a vault, in the lower half of the window: open one that exists, or create a new one. */
+/** The actions of the lower half: open or create a vault, the codes when there is a copy, the cloud and Settings. */
+@Suppress("LongParameterList")
 @Composable
 private fun HomeActions(
     onOpenExisting: () -> Unit,
     onCreateNew: () -> Unit,
     onBringFromCloud: (() -> Unit)?,
     onSettings: () -> Unit,
+    onCodes: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -295,6 +331,15 @@ private fun HomeActions(
             modifier = Modifier.fillMaxWidth().heightIn(min = ActionHeight),
         ) {
             Text(text = stringResource(Res.string.home_open_existing))
+        }
+        if (onCodes != null) {
+            OutlinedButton(
+                onClick = onCodes,
+                shape = RoundedCornerShape(ActionCorner),
+                modifier = Modifier.fillMaxWidth().heightIn(min = ActionHeight),
+            ) {
+                Text(text = stringResource(Res.string.codes_title))
+            }
         }
         OutlinedButton(
             onClick = onCreateNew,
@@ -349,6 +394,49 @@ private fun RemoveVaultDialog(
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
                 Text(text = stringResource(Res.string.home_remove_confirm))
+            }
+        },
+    )
+}
+
+/** Asks which vault's codes to open when more than one has a copy; one button per vault, and a way out. */
+@Composable
+private fun CodesVaultDialog(
+    vaults: List<KnownVault>,
+    onPick: (KnownVault) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        title = { Text(text = stringResource(Res.string.home_codes_choose_title)) },
+        text = {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = CodesDialogHeight)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(ItemGap),
+            ) {
+                vaults.forEach { vault ->
+                    OutlinedButton(
+                        onClick = { onPick(vault) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget),
+                    ) {
+                        Text(
+                            text = vault.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(Res.string.home_cancel))
             }
         },
     )

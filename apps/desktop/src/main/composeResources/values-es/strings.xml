@@ -11,6 +11,7 @@
     <string name="home_remove_dialog_message">KeyNexa dejará de mostrar «%1$s» en esta lista. El archivo de la bóveda no se borra: se queda donde está.</string>
     <string name="home_remove_confirm">Quitar</string>
     <string name="home_cancel">Cancelar</string>
+    <string name="home_codes_choose_title">¿Los códigos de qué bóveda?</string>
     <string name="instance_already_open">KeyNexa ya está abierto</string>
     <string name="dialog_ok">Aceptar</string>
 
@@ -168,6 +169,7 @@
     <string name="codes_search_label">Buscar en tus códigos</string>
     <string name="codes_empty">No hay códigos de doble factor en esta bóveda</string>
     <string name="codes_written_at">Copia del %1$s</string>
+    <string name="codes_invalidated_message">La copia de los códigos ya no se puede abrir (cambió Windows Hello). Abre la bóveda con la contraseña maestra y vuelve a activar Códigos con Windows Hello en Ajustes.</string>
     <string name="edit_totp_title">Código de doble factor (TOTP)</string>
     <string name="edit_totp_none">Todavía no hay código.</string>
     <string name="edit_totp_paste_link">Pegar enlace</string>

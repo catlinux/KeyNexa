@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-10
+
+### Added
+
+- Desktop: with *Codes with Windows Hello* on, the *Codes* button on the vault list opens every two-factor code with Windows Hello, every time, without unlocking the vault or typing the master password (ADR-0017).
+
+### Security
+
+- the decrypted codes close when the window is minimised, Windows locks or suspends, or after the idle time.
+
 ## [1.23.0] - 2026-12-10
 
 ### Added
