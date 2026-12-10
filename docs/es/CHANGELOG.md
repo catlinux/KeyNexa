@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.22.3] - 2026-12-10
+
+### Añadido
+
+- Escritorio: la llave de la copia de los códigos, un par RSA cuya mitad privada se sella con una llave derivada de una firma de Windows Hello (ADR-0017); aún sin uso.
+
 ## [1.22.2] - 2026-12-10
 
 ### Cambiado

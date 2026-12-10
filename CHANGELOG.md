@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.22.3] - 2026-12-10
+
+### Added
+
+- desktop: the key of the codes copy, an RSA pair whose private half is sealed with a key derived from a Windows Hello signature (ADR-0017); not used yet.
+
 ## [1.22.2] - 2026-12-10
 
 ### Changed
