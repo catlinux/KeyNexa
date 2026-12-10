@@ -22,5 +22,6 @@ Each record explains one important decision: context, options, decision and cons
 | [0014](0014-windows-hello-quick-unlock.md) | Quick unlock with Windows Hello on the desktop: secret only in memory, documented Hello key | Accepted |
 | [0015](0015-automatic-updates.md) | Automatic updates: opt-in, signed manifest on Windows, platform signature on Android, none in `offline` | Accepted |
 | [0016](0016-totp-editing-and-import.md) | Editing two-factor codes and importing them from Google Authenticator: `otp` field, camera, image or link, strict migration reader | Accepted |
+| [0017](0017-codes-screen.md) | A codes screen opened with the fingerprint only, from a separate copy of the two-factor codes | Accepted |
 
 Template for new records: `docs/decisions/NNNN-short-title.md` and its translation `docs/es/decisions/NNNN-short-title.md`, with the sections *Context*, *Options*, *Decision*, *Consequences*.

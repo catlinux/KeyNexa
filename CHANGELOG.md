@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- [ADR-0017](docs/decisions/0017-codes-screen.md) (accepted): a codes screen with every two-factor code, opened with the fingerprint only, from a separate encrypted copy of the codes; it replaces point 2 of ADR-0016. Threat T31 added to the [threat model](docs/THREAT_MODEL.md). The hand checks of the two-factor codes on the phone are done (2026-12-10).
+
 ## [1.20.1] - 2026-12-09
 
 ### Changed

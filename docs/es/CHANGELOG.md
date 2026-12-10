@@ -6,6 +6,10 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+### Añadido
+
+- [ADR-0017](decisions/0017-codes-screen.md) (aceptado): una pantalla de códigos con todos los códigos de doble factor, que se abre solo con la huella, desde una copia cifrada aparte de los códigos; sustituye el punto 2 del ADR-0016. Se añade la amenaza T31 al [modelo de amenazas](THREAT_MODEL.md). Las pruebas a mano de los códigos de doble factor en el móvil están hechas (2026-12-10).
+
 ## [1.20.1] - 2026-12-09
 
 ### Cambiado

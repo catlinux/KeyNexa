@@ -1,0 +1,108 @@
+# Pantalla de códigos con huella y correcciones de la prueba en el móvil (2026-12-10)
+
+Implementa el [ADR-0017](../../../docs/decisions/0017-codes-screen.md) (aceptado); **manda el ADR**. Antes van las correcciones que salieron de la prueba en el móvil del 2026-12-10. Cada paso: archivos, criterio de terminado, ejecutor, versión. El ejecutor marca `[x]` con fecha y versión y, ante un imprevisto de diseño, **para y lo anota aquí**.
+
+Punto de partida: `VERSION` 1.20.1 en local, sin publicar (12 commits por delante de `origin`). En `CHANGELOG.md` ya hay una entrada en `[Unreleased]` / `[Sin publicar]` con el ADR-0017: el primer paso que suba la versión la mueve a su sección.
+
+Reglas fijas (AGENTS.md):
+- Docs bilingües en el mismo commit (`bash scripts/check-docs-i18n.sh`); `VERSION` + CHANGELOG en/es en cada paso.
+- Validar con `.\gradlew.bat check`.
+- Sin push ni tag sin permiso.
+- **Nunca** registrar, escribir en temporales en claro ni poner en `toString` un secreto, un URI `otpauth` o un código; los mensajes de error no llevan valores.
+- Pruebas solo con secretos ficticios; nunca las bóvedas reales del titular (`Claus.kdbx`, `KeyNexa.kdbx`); sin TalkBack.
+- AgentRelay: JSON de la tarea en `%TEMP%`, árbol limpio, revisar SIEMPRE el diff.
+
+Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titular da la dirección `ip:puerto`):
+- `.\gradlew.bat :apps:android:installOfflineDebug` (la app `.debug` instalada es la `offline`).
+- Bóveda `testdata/kpxc-argon2d-tags-totp.kdbx` (contraseña `test-password-1`) en `/sdcard/KeyNexaPruebaTOTP/`. Android no deja elegir `Download` como carpeta.
+- Ayudantes de la sesión del 2026-12-10, a rehacer si se borró el scratchpad: `uiautomator dump` + listado de textos y centros; `screencap`; teclear la contraseña con el teclado propio de KeyNexa (la capa `?123` tiene `ABC` abajo a la izquierda, en otra fila que la de letras). En Git Bash hay que poner `MSYS_NO_PATHCONV=1` para las rutas `/sdcard`.
+
+## Pasos
+
+- [ ] **1. Atrás dentro de la bóveda, foco y fecha relativa (Android)** · `apps/android/.../AppRoot.kt`, `OpenVaultScreens.kt`, `ui/edit/EntryEditScreen.kt`, `ui/edit/TotpSection.kt`, `ui/entry/EntryDetailScreen.kt`, `ui/group/GroupScreen.kt`, `res/values{,-es}/strings.xml`.
+  - Hoy el `BackHandler` de `AppRoot.kt` (línea ~389) bloquea la bóveda y vuelve a Inicio ante cualquier Atrás del sistema que no sea en Inicio o Ajustes, también desde el detalle, un grupo o el editor. En el editor se pierde lo no guardado sin preguntar.
+  - Nuevo comportamiento:
+    - el Atrás del sistema hace lo mismo que la flecha «Volver» de cada pantalla;
+    - solo en el grupo raíz de la bóveda (y en Desbloquear) sigue bloqueando, limpiando el portapapeles y volviendo a Inicio, como hoy;
+    - en el editor pasa por `requestCancel` (el diálogo «¿Descartar los cambios?» si hay cambios). El editor registra su propio `BackHandler`, compuesto después del de `AppRoot`, para que tenga prioridad;
+    - con un diálogo abierto, Atrás solo cierra el diálogo;
+    - en Buscar, Papelera e Importar, Atrás vuelve a la pantalla anterior.
+  - Foco: al cerrar los diálogos de `TotpSection` («Escribir el secreto», «Pegar enlace», confirmaciones), el foco no debe saltar a otro campo ni abrir el teclado. Usar `LocalFocusManager.clearFocus()` al cerrar.
+  - Fecha relativa: «Modificada Hace 0 minutos» → con menos de un minuto, `entry_detail_modified_now` («Modificada ahora mismo» / «Modified just now»); si no, el texto relativo con la primera letra en minúscula según el idioma («Modificada hace 3 días»). Lo mismo en `GroupScreen.kt` si usa el mismo patrón.
+  - Pruebas unitarias donde sea posible (la regla de Atrás como función pura que, dada la pantalla actual, dice «volver» o «bloquear», con su test).
+  **Terminado cuando** pasa `.\gradlew.bat check` y, en el móvil: Atrás desde el detalle vuelve al grupo; desde el editor con cambios pregunta; desde la raíz bloquea. Ejecutor: **AgentRelay, esfuerzo medio**; la prueba en el móvil la hace el orquestador por adb. Versión **1.20.2** (parche). CHANGELOG en/es, en «Fixed»/«Corregido».
+
+- [ ] **2. Desplegables accesibles y aviso al importar** · `ui/shared/.../fields/ChoiceField.kt` y sus 9 llamadas (Android y escritorio: `EntryEditScreen.kt`, `TotpSection.kt`, `AuthenticatorImportScreen.kt`, `DesktopAuthenticatorImport.kt`, `DesktopEntryEditPanel.kt`, `DesktopTotpSection.kt`), `OpenVaultScreens.kt` (Android, tras `applyAuthenticatorImport`), el equivalente del escritorio, y las cadenas en/es de los dos.
+  - `ChoiceField`: hoy la capa pulsable que tapa el campo es un `Spinner` sin texto, y un lector de pantalla no lee la etiqueta ni el valor. Pasar `label` a `String`. La capa lleva `semantics { contentDescription = label; stateDescription = valor visible }` con `Role.DropdownList`, y el `OutlinedTextField` de debajo se oculta a la accesibilidad (`clearAndSetSemantics {}`) para no tener dos paradas.
+  - Importar: después de guardar, avisar «Códigos importados: N» (N = cuentas aplicadas, sin contar las omitidas ni las no admitidas), con el mecanismo de avisos que ya usa la app (no añadir bibliotecas). En el escritorio, igual.
+  **Terminado cuando** pasa `check` y, en el móvil, `uiautomator dump` muestra la etiqueta y el valor en el nodo del desplegable. Sin TalkBack. Ejecutor: **AgentRelay, esfuerzo medio**. Versión **1.20.3** (parche).
+
+- [ ] **3. Formato de la copia de códigos en el núcleo** · `core/vault/.../CodesSnapshot.kt` (nuevo) y `CodesSnapshotTest.kt`.
+  - `CodesSnapshot(writtenAt: Instant, items: List<CodeItem>)` y `CodeItem(entryId: UUID, title: String, userName: String, account: String?, config: TotpConfig)`. Su `toString` no muestra secretos.
+  - `Vault.codesSnapshot(now): CodesSnapshot`: las entradas con `totp()` legible, fuera de la papelera, ordenadas por título.
+  - `encode(): ByteArray` y `CodesSnapshot.decode(bytes): CodesSnapshot?`. Formato:
+    - byte de versión `1`;
+    - `writtenAt` en milisegundos (int64);
+    - número de elementos;
+    - por elemento: UUID de 16 bytes; textos en UTF-8 con su longitud (varint o int32, a elegir, documentado); algoritmo como byte; dígitos; periodo; secreto con su longitud.
+  - Límites, aplicados también al escribir: ≤ 1000 elementos, secreto de 1 a 128 bytes, textos ≤ 512 caracteres en UTF-8 válido. Si sobra un byte, falta uno o algo no cuadra, el resultado es `null`, sin excepciones.
+  - `wipe()` pone a cero los secretos. `encode` no guarda copias intermedias de los secretos sin ponerlas a cero.
+  - Pruebas: ida y vuelta con los tres algoritmos y 6/8 dígitos; truncado en cada byte; longitudes enormes; versión desconocida; UTF-8 inválido; más de 1000; y un fuzz de entradas aleatorias que solo puede dar `null` o un resultado válido (seguir el estilo del fuzz de `AuthenticatorMigrationTest`).
+  **Terminado cuando** pasa `.\gradlew.bat :core:vault:check`. Ejecutor: **AgentRelay, esfuerzo alto**; **revisión del orquestador con Opus**, porque maneja todos los secretos. Versión **1.20.4** (parche, interno).
+
+- [ ] **4. Almacén cifrado de la copia (Android)** · `apps/android/.../security/CodesKeys.kt` y `CodesStore.kt` (nuevos), sus pruebas, el enganche en `AppContainer.kt`/`AppRoot.kt` y `AppSettings.kt` (ajuste por bóveda).
+  - Seguir al pie de la letra la sección «Cómo se cifra (Android)» y «Cuándo se escribe y se borra» del ADR-0017:
+    - RSA-2048 en el Keystore con alias `keynexa.codes.<hash>`: autenticación en cada uso, `BIOMETRIC_STRONG`, invalidación al registrar huellas, `setUnlockedDeviceRequired`, StrongBox con caída al TEE (copiar el patrón de `BiometricKeys`);
+    - OAEP con SHA-256 y MGF1-SHA-1. La clave pública cifra en software: `Cipher.getInstance("RSA/ECB/OAEPPadding")` con `OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT)`, y el mismo `OAEPParameterSpec` al descifrar con la privada;
+    - AES-256-GCM con clave e IV nuevos en cada escritura y AAD `KeyNexa codes v1` + alias;
+    - archivo `noBackupFilesDir/codes/<alias>.codes` con versión, clave envuelta, IV y texto cifrado, escrito en un archivo del mismo directorio y renombrado.
+  - Separar la criptografía (Keystore) del formato del archivo y de la política (cuándo escribir y cuándo borrar), para probar la política con una llave falsa en pruebas JVM.
+  - Escribir la copia, si la opción está activa para esa bóveda:
+    - al pasar a `SessionState.Open`;
+    - cuando cambia el contenido abierto (guardado o recarga);
+    - siempre fuera del hilo principal.
+  - Borrar archivo y llave al desactivar la opción, al quitar la bóveda de la lista, si la llave da `KeyPermanentlyInvalidatedException` o si la copia no se descifra o no se lee.
+  - **Sin interfaz todavía**, salvo lo imprescindible para probar (nada visible al usuario).
+  **Terminado cuando** pasa `check` y las pruebas de la política. Ejecutor: **AgentRelay, esfuerzo alto**; revisión del orquestador con Opus. Versión **1.20.5** (parche, interno).
+
+- [ ] **5. Pantalla «Códigos» (Android)** · `ui/codes/CodesScreen.kt` (nuevo), `nav/Navigation.kt` (`Screen.Codes`), `AppRoot.kt`, `OpenVaultScreens.kt` (menú de la bóveda), `ui/home/HomeScreen.kt` (botón), `ui/settings/SettingsScreen.kt` (interruptor «Códigos con huella» para la bóveda abierta, solo si hay biometría fuerte), `MainActivity.kt` + `AndroidManifest.xml` + `res/xml/shortcuts.xml` (acceso directo estático), cadenas en/es, `docs/PRIVACY.md` + traducción (la copia de los códigos), README en/es (función nueva).
+  - Seguir la sección «La pantalla de códigos» del ADR-0017:
+    - `BiometricPrompt` con `BIOMETRIC_STRONG` solo y `CryptoObject` cada vez que se abre sin bóveda, con un botón negativo «Cancelar»;
+    - con varias bóvedas con copia, elegir una antes;
+    - filas con título, emisor · cuenta, código y cuenta atrás (reutilizar `TotpFormat.kt`);
+    - búsqueda;
+    - tocar copia el código como recorte sensible (ClipboardGuard);
+    - línea «Copia del <fecha>»;
+    - en `ON_STOP`, poner a cero y cerrar.
+  - Desde una bóveda abierta, la misma pantalla con los datos vivos, sin huella.
+  - Mensajes de invalidación del ADR («abre la bóveda una vez con la contraseña maestra…»).
+  **Terminado cuando** pasa `check` y, en el móvil (orquestador por adb):
+  - activar la opción;
+  - bloquear;
+  - el acceso directo y el botón piden huella (el titular pone el dedo);
+  - los códigos coinciden con los del PC;
+  - salir de la app cierra la pantalla;
+  - la captura sale negra con las capturas desactivadas;
+  - quitar la bóveda borra el archivo (`run-as io.github.catlinux.keynexa.debug ls no_backup/codes`).
+
+  Ejecutor: **AgentRelay, esfuerzo alto**, en dos tareas si no cabe en una (pantalla + navegación; ajustes + acceso directo + docs). Versión **1.21.0** (menor). CHANGELOG en/es, en «Added»/«Añadido».
+
+- [ ] **6. Revisión de seguridad de los pasos 3 a 5** · `docs/SECURITY_REVIEW.md` + traducción, `docs/THREAT_MODEL.md` + traducción (T31: de «Previsto» a lo hecho).
+  - Hallazgos R17 y siguientes; riesgos aceptados A18 y siguientes.
+  - Comprobar:
+    - nada en claro en disco ni en registros;
+    - puesta a cero;
+    - AAD;
+    - invalidación;
+    - copia de seguridad excluida (`dataExtractionRules`/`fullBackupContent`);
+    - FLAG_SECURE;
+    - el acceso directo no abre nada sin huella;
+    - el portapapeles.
+  **Terminado cuando** los hallazgos están corregidos o aceptados por el titular. Ejecutor: **la propia sesión con Opus, esfuerzo alto**. Versión **1.21.1** (parche) si hay correcciones.
+
+- [ ] **7. Prueba previa del escritorio: ¿firma de Hello determinista?** · solo un programa de prueba fuera del producto, o una prueba manual en `platform/windows`.
+  - Firmar dos veces el mismo reto con la clave `KeyNexa.QuickUnlock` (ADR-0014) y comparar. Documentar el resultado en el ADR-0017 (en/es).
+  - Si no es determinista, **parar**: el diseño del escritorio vuelve a Opus.
+  **Terminado cuando** el resultado está anotado. Ejecutor: **la propia sesión con Sonnet, esfuerzo medio** (necesita al titular para el PIN). Sin versión.
+
+- [ ] **8. Pantalla de códigos en el escritorio** · se especifica tras el paso 7, con Opus, siguiendo la sección «Escritorio» del ADR-0017 y el mismo `CodesSnapshot`. Versión **1.22.0** (menor).

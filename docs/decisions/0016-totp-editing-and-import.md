@@ -57,7 +57,7 @@ Google Authenticator's "Transfer accounts" export shows one or more QR codes wit
 ### Points the owner decided
 
 1. Camera scanning on Android, which adds the `CAMERA` permission to both builds (recommended: yes, asked only when *Scan* is pressed; the alternative is image files and links only). **Decided: yes (2026-11-02).**
-2. Whether the one-time code also shows in the entry list, beside the title (recommended: not now; first the editor and the import). **Decided: not now (2026-12-09).**
+2. Whether the one-time code also shows in the entry list, beside the title (recommended: not now; first the editor and the import). **Decided: not now (2026-12-09).** Reopened on 2026-12-10 and replaced by [ADR-0017](0017-codes-screen.md): a separate codes screen, opened with the fingerprint only.
 
 ## Consequences
 

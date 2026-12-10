@@ -57,7 +57,7 @@ La exportación «Transferir cuentas» de Google Authenticator muestra uno o var
 ### Puntos que decidió el titular
 
 1. Escanear con la cámara en Android, que añade el permiso `CAMERA` a las dos variantes (recomendado: sí, pedido solo al pulsar *Escanear*; la alternativa es solo archivos de imagen y enlaces). **Decidido: sí (2026-11-02).**
-2. Si el código de un solo uso se muestra también en la lista de entradas, junto al título (recomendado: ahora no; primero el editor y la importación). **Decidido: ahora no (2026-12-09).**
+2. Si el código de un solo uso se muestra también en la lista de entradas, junto al título (recomendado: ahora no; primero el editor y la importación). **Decidido: ahora no (2026-12-09).** Reabierto el 2026-12-10 y sustituido por el [ADR-0017](0017-codes-screen.md): una pantalla de códigos aparte, que se abre solo con la huella.
 
 ## Consecuencias
 
