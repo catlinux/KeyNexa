@@ -32,6 +32,31 @@ fun suggestEntries(
         .map { (entry, _) -> entry.id }
 }
 
+/**
+ * The entry of [vault] that [account] belongs to without a doubt, or null when no entry matches for sure.
+ *
+ * An entry qualifies only when its user name equals the account and its title or the host of its URL matches the
+ * issuer, so two accounts of the same service do not fall into the same entry. Entries of [taken], already chosen
+ * for another account of the same export, and entries in the recycle bin are never returned. The entry with the most
+ * points wins, and on a tie the first one in tree order.
+ */
+fun defaultTarget(
+    account: MigratedAccount,
+    vault: Vault,
+    taken: Set<UUID>,
+): UUID? {
+    val issuer = account.issuer?.let(::folded)?.takeIf { it.isNotEmpty() } ?: return null
+    val name = account.account?.let(::folded)?.takeIf { it.isNotEmpty() } ?: return null
+    return candidateEntries(vault)
+        .filter { it.id !in taken }
+        .map { it to scoreOf(it, issuer, name) }
+        .filter { (entry, points) -> folded(entry.userName) == name && points > USER_NAME_POINTS }
+        .sortedByDescending { (_, points) -> points }
+        .firstOrNull()
+        ?.first
+        ?.id
+}
+
 private fun scoreOf(
     entry: Entry,
     issuer: String?,

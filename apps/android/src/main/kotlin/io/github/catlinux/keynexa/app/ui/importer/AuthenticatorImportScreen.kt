@@ -62,9 +62,11 @@ import io.github.catlinux.keynexa.vault.MigratedAccount
 import io.github.catlinux.keynexa.vault.MigrationResult
 import io.github.catlinux.keynexa.vault.MigrationUnsupported
 import io.github.catlinux.keynexa.vault.Vault
+import io.github.catlinux.keynexa.vault.defaultTarget
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.newEntryTitle
 import io.github.catlinux.keynexa.vault.replacesDifferentCode
+import io.github.catlinux.keynexa.vault.sharedTargets
 import io.github.catlinux.keynexa.vault.suggestEntries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,6 +121,7 @@ fun AuthenticatorImportScreen(
     var scanning by remember { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
+    var sharedTitles by remember { mutableStateOf<List<String>?>(null) }
     val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val wrongMessage = stringResource(R.string.import_wrong_qr)
 
@@ -137,7 +140,7 @@ fun AuthenticatorImportScreen(
                         continue
                     }
                     accounts.add(account)
-                    picks[accounts.lastIndex] = defaultPick(account, vault)
+                    picks[accounts.lastIndex] = defaultPick(account, vault, takenEntries(accounts, picks))
                     added++
                 }
                 Notice(R.string.import_read_count, added)
@@ -251,7 +254,13 @@ fun AuthenticatorImportScreen(
             Button(
                 onClick = {
                     val items = items(accounts, picks, newGroup)
-                    if (items.any { replacement(vault, it) }) confirming = true else onImport(items)
+                    val shared = sharedTargets(items)
+                    when {
+                        shared.isNotEmpty() ->
+                            sharedTitles = shared.mapNotNull { vault.root.findEntry(it)?.title }
+                        items.any { replacement(vault, it) } -> confirming = true
+                        else -> onImport(items)
+                    }
                 },
                 enabled = picks.values.any { it != Pick.Skip },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget),
@@ -283,6 +292,20 @@ fun AuthenticatorImportScreen(
                 notice = add(text)
             },
             onDismiss = { pasting = false },
+        )
+    }
+    if (sharedTitles != null) {
+        AlertDialog(
+            onDismissRequest = { sharedTitles = null },
+            title = { Text(text = stringResource(R.string.import_shared_title)) },
+            text = {
+                Text(text = stringResource(R.string.import_shared_message, sharedTitles.orEmpty().joinToString(", ")))
+            },
+            confirmButton = {
+                TextButton(onClick = { sharedTitles = null }) {
+                    Text(text = stringResource(R.string.import_shared_ok))
+                }
+            },
         )
     }
     if (confirming) {
@@ -333,14 +356,21 @@ private fun replacement(
     return replacesDifferentCode(entry, item.account)
 }
 
-/** The first suggestion when there is one, else a new entry; accounts the app cannot read are left out. */
+/** The entries already chosen as [Pick.Existing] by the accounts of the list, so no two take the same one. */
+private fun takenEntries(
+    accounts: List<MigratedAccount>,
+    picks: Map<Int, Pick>,
+): Set<UUID> = accounts.indices.mapNotNull { (picks[it] as? Pick.Existing)?.entryId }.toSet()
+
+/** The entry that certainly belongs to the account and is not taken yet, else a new entry. */
 private fun defaultPick(
     account: MigratedAccount,
     vault: Vault,
+    taken: Set<UUID>,
 ): Pick =
     when {
         account.config == null -> Pick.Skip
-        else -> suggestEntries(account, vault).firstOrNull()?.let { Pick.Existing(it) } ?: Pick.NewEntry
+        else -> defaultTarget(account, vault, taken)?.let { Pick.Existing(it) } ?: Pick.NewEntry
     }
 
 @Composable

@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.24.1] - 2026-12-10
+
+### Fixed
+
+- Importing from Google Authenticator no longer puts two accounts in the same entry, where the last one replaced the others: an account goes to an existing entry by default only when its user name and its service match, otherwise to a new entry, and two accounts aimed at the same entry are refused with a message (Android and desktop).
+
 ## [1.24.0] - 2026-12-10
 
 ### Added

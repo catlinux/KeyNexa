@@ -30,11 +30,21 @@ class DesktopAuthenticatorImportTest {
 
     @Test
     fun anAccountMatchingAnEntryDefaultsToThatEntryAndOtherwiseToANewOne() {
-        val entry = Entry(id = entryId, fields = mapOf(Entry.TITLE to FieldValue("GitHub")))
+        val entry =
+            Entry(
+                id = entryId,
+                fields =
+                    mapOf(
+                        Entry.TITLE to FieldValue("GitHub"),
+                        Entry.USER_NAME to FieldValue("ana"),
+                    ),
+            )
         val vault = vaultWith(entry)
 
-        assertEquals(ImportPick.Existing(entryId), defaultPick(account("GitHub", "ana"), vault))
-        assertEquals(ImportPick.NewEntry, defaultPick(account("Zzz", "ana"), vault))
+        assertEquals(ImportPick.Existing(entryId), defaultPick(account("GitHub", "ana"), vault, emptySet()))
+        assertEquals(ImportPick.NewEntry, defaultPick(account("Zzz", "ana"), vault, emptySet()))
+        assertEquals(ImportPick.NewEntry, defaultPick(account("GitHub", "bob"), vault, emptySet()))
+        assertEquals(ImportPick.NewEntry, defaultPick(account("GitHub", "ana"), vault, setOf(entryId)))
     }
 
     @Test
@@ -42,7 +52,7 @@ class DesktopAuthenticatorImportTest {
         val unreadable = MigratedAccount(null, "Old", "x", MigrationUnsupported.HOTP)
         val vault = vaultWith(Entry(id = entryId))
 
-        assertEquals(ImportPick.Skip, defaultPick(unreadable, vault))
+        assertEquals(ImportPick.Skip, defaultPick(unreadable, vault, emptySet()))
     }
 
     @Test

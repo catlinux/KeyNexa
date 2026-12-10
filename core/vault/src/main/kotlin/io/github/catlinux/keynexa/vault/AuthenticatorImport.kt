@@ -39,18 +39,33 @@ fun newEntryTitle(account: MigratedAccount): String =
 
 private const val DEFAULT_TITLE = "Authenticator"
 
+/** The entry ids that more than one item with [ImportChoice.AddTo] targets, ignoring accounts without configuration. */
+fun sharedTargets(items: List<ImportItem>): Set<UUID> {
+    val targets =
+        items
+            .filter { it.account.config != null }
+            .mapNotNull { (it.choice as? ImportChoice.AddTo)?.entryId }
+    return targets
+        .groupingBy { it }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
+}
+
 /**
  * [vault] with every item of [items] applied, as one new vault.
  *
  * Skipped accounts and accounts the app cannot read (no configuration) are ignored. An existing entry gets the code
  * through [withTotp] and is edited through [VaultEditor.editEntry], so it keeps its history; a new entry is created
- * with its title, its user name and the code already in place. An unknown entry or group fails with
- * [IllegalArgumentException] and nothing is applied.
+ * with its title, its user name and the code already in place. An unknown entry or group, or more than one item
+ * aimed at the same existing entry (see [sharedTargets]), fails with [IllegalArgumentException] and nothing is
+ * applied.
  */
 fun VaultEditor.applyAuthenticatorImport(
     vault: Vault,
     items: List<ImportItem>,
 ): Vault {
+    require(sharedTargets(items).isEmpty()) { "More than one account targets the same entry" }
     var result = vault
     for (item in items) {
         val config = item.account.config ?: continue

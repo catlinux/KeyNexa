@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.24.1] - 2026-12-10
+
+### Corregido
+
+- La importación desde Google Authenticator ya no mete dos cuentas en la misma entrada, donde la última reemplazaba a las demás: por defecto una cuenta va a una entrada existente solo cuando coinciden su nombre de usuario y su servicio, si no va a una entrada nueva, y dos cuentas dirigidas a la misma entrada se rechazan con un mensaje (Android y escritorio).
+
 ## [1.24.0] - 2026-12-10
 
 ### Añadido

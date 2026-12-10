@@ -46,6 +46,9 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.import_read_co
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_replace_confirm
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_replace_message
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_replace_title
+import io.github.catlinux.keynexa.desktop.app.generated.resources.import_shared_message
+import io.github.catlinux.keynexa.desktop.app.generated.resources.import_shared_ok
+import io.github.catlinux.keynexa.desktop.app.generated.resources.import_shared_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_unnamed
 import io.github.catlinux.keynexa.desktop.app.generated.resources.import_unsupported_algorithm
@@ -64,9 +67,11 @@ import io.github.catlinux.keynexa.vault.MigrationUnsupported
 import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.applyAuthenticatorImport
+import io.github.catlinux.keynexa.vault.defaultTarget
 import io.github.catlinux.keynexa.vault.groupChoices
 import io.github.catlinux.keynexa.vault.newEntryTitle
 import io.github.catlinux.keynexa.vault.replacesDifferentCode
+import io.github.catlinux.keynexa.vault.sharedTargets
 import io.github.catlinux.keynexa.vault.suggestEntries
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -115,6 +120,7 @@ internal fun AuthenticatorImportDialog(
     var notice by remember { mutableStateOf<ImportNotice?>(null) }
     var pasting by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
+    var sharedTitles by remember { mutableStateOf<List<String>?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { accounts.forEach { it.config?.secret?.fill(0) } }
@@ -131,7 +137,7 @@ internal fun AuthenticatorImportDialog(
                         continue
                     }
                     accounts.add(account)
-                    picks[accounts.lastIndex] = defaultPick(account, vault)
+                    picks[accounts.lastIndex] = defaultPick(account, vault, takenEntries(accounts, picks))
                     added++
                 }
                 ImportNotice(Res.string.import_read_count, added)
@@ -232,7 +238,13 @@ internal fun AuthenticatorImportDialog(
                 enabled = picks.values.any { it != ImportPick.Skip },
                 onClick = {
                     val items = importItems(accounts, picks, newGroup)
-                    if (items.any { replacement(vault, it) }) confirming = true else run(items)
+                    val shared = sharedTargets(items)
+                    when {
+                        shared.isNotEmpty() ->
+                            sharedTitles = shared.mapNotNull { vault.root.findEntry(it)?.title }
+                        items.any { replacement(vault, it) } -> confirming = true
+                        else -> run(items)
+                    }
                 },
             ) {
                 Text(text = stringResource(Res.string.import_action))
@@ -251,6 +263,26 @@ internal fun AuthenticatorImportDialog(
                 notice = add(text)
             },
             onDismiss = { pasting = false },
+        )
+    }
+    if (sharedTitles != null) {
+        AlertDialog(
+            onDismissRequest = { sharedTitles = null },
+            title = { Text(text = stringResource(Res.string.import_shared_title)) },
+            text = {
+                Text(
+                    text =
+                        stringResource(
+                            Res.string.import_shared_message,
+                            sharedTitles.orEmpty().joinToString(", "),
+                        ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { sharedTitles = null }) {
+                    Text(text = stringResource(Res.string.import_shared_ok))
+                }
+            },
         )
     }
     if (confirming) {
@@ -301,14 +333,21 @@ private fun replacement(
     return replacesDifferentCode(entry, item.account)
 }
 
-/** The first suggestion when there is one, else a new entry; accounts the app cannot read are left out. */
+/** The entries already chosen as [ImportPick.Existing] by the accounts, so no two take the same one. */
+private fun takenEntries(
+    accounts: List<MigratedAccount>,
+    picks: Map<Int, ImportPick>,
+): Set<UUID> = accounts.indices.mapNotNull { (picks[it] as? ImportPick.Existing)?.entryId }.toSet()
+
+/** The entry that certainly belongs to the account and is not taken yet, else a new entry. */
 internal fun defaultPick(
     account: MigratedAccount,
     vault: Vault,
+    taken: Set<UUID>,
 ): ImportPick =
     when {
         account.config == null -> ImportPick.Skip
-        else -> suggestEntries(account, vault).firstOrNull()?.let { ImportPick.Existing(it) } ?: ImportPick.NewEntry
+        else -> defaultTarget(account, vault, taken)?.let { ImportPick.Existing(it) } ?: ImportPick.NewEntry
     }
 
 /** One account: who it is and, when it can be imported, where its code goes. */

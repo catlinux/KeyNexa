@@ -64,6 +64,71 @@ class AuthenticatorImportTest {
     }
 
     @Test
+    fun aDefaultTargetNeedsTheSameUserAndService() {
+        assertEquals(github.id, defaultTarget(account(), vault, emptySet()))
+        assertEquals(null, defaultTarget(account(name = "otra@example.org"), vault, emptySet()))
+        assertEquals(null, defaultTarget(account(name = "carla"), vault, emptySet()))
+        assertEquals(null, defaultTarget(account(issuer = null, name = "ana@example.org"), vault, emptySet()))
+    }
+
+    @Test
+    fun aDefaultTargetSkipsEntriesAlreadyTakenOrBinned() {
+        assertEquals(null, defaultTarget(account(), vault, setOf(github.id)))
+        val binnedOnly =
+            testVault(
+                testGroup(ROOT_ID, VAULT_NAME, groups = listOf(bin)),
+                VaultMeta(name = VAULT_NAME, recycleBinGroup = bin.id),
+            )
+        assertEquals(null, defaultTarget(account(), binnedOnly, emptySet()))
+    }
+
+    @Test
+    fun sharedTargetsFindsOnlyEntriesWithMoreThanOneAddTo() {
+        val items =
+            listOf(
+                ImportItem(account(), ImportChoice.AddTo(github.id)),
+                ImportItem(account(name = "otra@example.org"), ImportChoice.AddTo(github.id)),
+                ImportItem(account(name = "tercera@example.org"), ImportChoice.AddTo(mail.id)),
+                ImportItem(account(name = "cuarta@example.org"), ImportChoice.Skip),
+                ImportItem(account(name = "quinta@example.org"), ImportChoice.NewEntry(work.id)),
+            )
+
+        assertEquals(setOf(github.id), sharedTargets(items))
+    }
+
+    @Test
+    fun aSharedTargetFailsWithoutChangingTheVault() {
+        val items =
+            listOf(
+                ImportItem(account(), ImportChoice.AddTo(github.id)),
+                ImportItem(account(name = "otra@example.org"), ImportChoice.AddTo(github.id)),
+            )
+        val failed = runCatching { VaultEditor().applyAuthenticatorImport(vault, items) }
+
+        assertTrue(failed.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(requireNotNull(vault.root.findEntry(github.id)).history.isEmpty())
+        assertEquals(null, requireNotNull(vault.root.findEntry(github.id)).totp())
+    }
+
+    @Test
+    fun twoAccountsWithNewEntriesBecomeTwoEntries() {
+        val items =
+            listOf(
+                ImportItem(account(issuer = "Acme", name = "carla"), ImportChoice.NewEntry(work.id)),
+                ImportItem(account(issuer = "Acme", name = "dani"), ImportChoice.NewEntry(work.id)),
+            )
+
+        val edited = VaultEditor().applyAuthenticatorImport(vault, items)
+
+        val added = requireNotNull(edited.root.findGroup(work.id)).entries.filter { it.id != other.id }
+        assertEquals(setOf("carla", "dani"), added.map { it.userName }.toSet())
+        added.forEach {
+            assertNotNull(it.totp())
+            assertEquals(it.userName, it.totpAccount())
+        }
+    }
+
+    @Test
     fun addsTheCodeToAnExistingEntryAndKeepsItsHistory() {
         val items = listOf(ImportItem(account(), ImportChoice.AddTo(github.id)))
 

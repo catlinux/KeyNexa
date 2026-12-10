@@ -228,6 +228,9 @@
     <string name="import_replace_title">Replace existing codes?</string>
     <string name="import_replace_message">Some of the entries you chose already have a different two-factor code. Importing replaces it; the old one stays in the entry\'s history.</string>
     <string name="import_replace_confirm">Replace and import</string>
+    <string name="import_shared_title">Two accounts, one entry</string>
+    <string name="import_shared_message">More than one account would go to the same entry: %1$s. Choose a different entry or New entry for each one.</string>
+    <string name="import_shared_ok">OK</string>
     <plurals name="import_done_count">
         <item quantity="one">Code imported: %1$d</item>
         <item quantity="other">Codes imported: %1$d</item>
