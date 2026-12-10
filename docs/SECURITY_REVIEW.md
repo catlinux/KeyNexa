@@ -155,10 +155,10 @@ Done on version 1.22.0; the fixes are in 1.22.1. It closes step 6 of the codes-s
 
 | # | Severity | Point | Decision |
 | --- | --- | --- | --- |
-| A18 | Low | The public key encrypts without a prompt, so code that can write to the app's private folder could replace the copy with a forged or older one; it still cannot read it. | Accepted: writing there means the app's sandbox is already broken (T22). |
-| A19 | Info | The shortcut's action reaches the exported main activity, like the launcher's own intent, so another app can bring KeyNexa to the fingerprint prompt of the codes; that ends an edit in progress that was not saved. It learns nothing and the fingerprint is still asked. | Accepted. |
-| A20 | Info | With *Allow screenshots* on (off by default), the recents thumbnail can show the codes screen, as it can any vault screen. | Accepted: the owner's choice. |
-| A21 | Info | An entry whose title, user name or account is longer than the copy allows (512 characters), or whose secret is outside 1 to 128 bytes, is left out of the copy without a notice. | Accepted: its code still shows in the open vault; a notice can come later. |
+| A18 | Low | The public key encrypts without a prompt, so code that can write to the app's private folder could replace the copy with a forged or older one; it still cannot read it. | **Accepted by the owner on 2026-12-10**: writing there means the app's sandbox is already broken (T22). |
+| A19 | Info | The shortcut's action reaches the exported main activity, like the launcher's own intent, so another app can bring KeyNexa to the fingerprint prompt of the codes; that ends an edit in progress that was not saved. It learns nothing and the fingerprint is still asked. | **Accepted by the owner on 2026-12-10**. |
+| A20 | Info | With *Allow screenshots* on (off by default), the recents thumbnail can show the codes screen, as it can any vault screen. | **Accepted by the owner on 2026-12-10**: the owner's choice. |
+| A21 | Info | An entry whose title, user name or account is longer than the copy allows (512 characters), or whose secret is outside 1 to 128 bytes, is left out of the copy without a notice. | **Accepted by the owner on 2026-12-10**: its code still shows in the open vault; a notice can come later. |
 
 ### Checked without findings
 

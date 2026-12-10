@@ -155,10 +155,10 @@ Hecha sobre la versión 1.22.0; los arreglos están en la 1.22.1. Cierra el paso
 
 | # | Gravedad | Punto | Decisión |
 | --- | --- | --- | --- |
-| A18 | Baja | La llave pública cifra sin pedir nada, así que un código que pueda escribir en la carpeta privada de la app podría cambiar la copia por una falsa o más antigua; aun así no puede leerla. | Aceptado: escribir ahí supone que el aislamiento de la app ya está roto (T22). |
-| A19 | Info | La acción del acceso directo llega a la actividad principal exportada, como el propio intent del lanzador, así que otra app puede llevar KeyNexa a la petición de huella de los códigos; eso acaba una edición en curso que no se había guardado. No averigua nada y la huella se sigue pidiendo. | Aceptado. |
-| A20 | Info | Con *Permitir capturas* activado (desactivado por defecto), la miniatura de recientes puede mostrar la pantalla de códigos, como cualquier pantalla de la bóveda. | Aceptado: es decisión del titular. |
-| A21 | Info | Una entrada cuyo título, usuario o cuenta supera lo que admite la copia (512 caracteres), o cuyo secreto no está entre 1 y 128 bytes, se queda fuera de la copia sin aviso. | Aceptado: su código se sigue viendo en la bóveda abierta; el aviso puede llegar más adelante. |
+| A18 | Baja | La llave pública cifra sin pedir nada, así que un código que pueda escribir en la carpeta privada de la app podría cambiar la copia por una falsa o más antigua; aun así no puede leerla. | **Aceptado por el titular el 2026-12-10**: escribir ahí supone que el aislamiento de la app ya está roto (T22). |
+| A19 | Info | La acción del acceso directo llega a la actividad principal exportada, como el propio intent del lanzador, así que otra app puede llevar KeyNexa a la petición de huella de los códigos; eso acaba una edición en curso que no se había guardado. No averigua nada y la huella se sigue pidiendo. | **Aceptado por el titular el 2026-12-10**. |
+| A20 | Info | Con *Permitir capturas* activado (desactivado por defecto), la miniatura de recientes puede mostrar la pantalla de códigos, como cualquier pantalla de la bóveda. | **Aceptado por el titular el 2026-12-10**: es decisión del titular. |
+| A21 | Info | Una entrada cuyo título, usuario o cuenta supera lo que admite la copia (512 caracteres), o cuyo secreto no está entre 1 y 128 bytes, se queda fuera de la copia sin aviso. | **Aceptado por el titular el 2026-12-10**: su código se sigue viendo en la bóveda abierta; el aviso puede llegar más adelante. |
 
 ### Comprobado sin hallazgos
 
