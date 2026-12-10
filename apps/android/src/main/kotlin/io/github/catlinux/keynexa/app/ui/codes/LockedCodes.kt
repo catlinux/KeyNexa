@@ -26,8 +26,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import io.github.catlinux.keynexa.app.AppContainer
 import io.github.catlinux.keynexa.app.ClipboardGuard
 import io.github.catlinux.keynexa.app.R
-import io.github.catlinux.keynexa.app.security.CodesOpen
-import io.github.catlinux.keynexa.app.security.codesAliasFor
+import io.github.catlinux.keynexa.platform.codes.CodesOpen
+import io.github.catlinux.keynexa.platform.codes.codesAliasFor
 import io.github.catlinux.keynexa.session.KnownVault
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.vault.CodesSnapshot

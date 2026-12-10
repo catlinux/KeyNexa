@@ -1,4 +1,4 @@
-package io.github.catlinux.keynexa.app.security
+package io.github.catlinux.keynexa.platform.codes
 
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets

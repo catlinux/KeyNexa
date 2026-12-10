@@ -1,4 +1,4 @@
-package io.github.catlinux.keynexa.app.security
+package io.github.catlinux.keynexa.platform.codes
 
 import java.io.File
 import java.io.IOException

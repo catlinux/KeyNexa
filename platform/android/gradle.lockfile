@@ -2,5 +2,9 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 org.jetbrains.kotlin:kotlin-stdlib:2.2.21=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath,releaseRuntimeClasspath
-org.jetbrains:annotations:13.0=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath,releaseRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.9.0=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath
+org.jetbrains:annotations:13.0=releaseRuntimeClasspath
+org.jetbrains:annotations:23.0.0=cloudReleaseRuntimeClasspath,offlineReleaseRuntimeClasspath
 empty=

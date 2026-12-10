@@ -6,6 +6,8 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import io.github.catlinux.keynexa.platform.codes.CodesCrypto
+import io.github.catlinux.keynexa.platform.codes.CodesKeyring
 import java.security.GeneralSecurityException
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -14,19 +16,6 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 import java.security.PublicKey
 import javax.crypto.Cipher
-
-/** The Keystore operations the codes copy needs, so its policy is tested on the JVM with a software key. */
-interface CodesKeyring {
-    /** The public half of the key for [alias], creating the pair when it is missing or no longer usable. */
-    fun publicKey(alias: String): PublicKey
-
-    fun delete(alias: String)
-}
-
-/** The alias of a vault's codes key: a hash of its location, never the location itself. */
-internal fun codesAliasFor(location: String): String = BiometricStore.aliasFor(location, CODES_ALIAS_PREFIX)
-
-private const val CODES_ALIAS_PREFIX = "keynexa.codes."
 
 /**
  * The Keystore key of a vault's codes copy (ADR-0017): an RSA-2048 pair whose private half can only decrypt right

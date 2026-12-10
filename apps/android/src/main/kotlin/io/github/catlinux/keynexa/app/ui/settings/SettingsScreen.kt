@@ -44,9 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.catlinux.keynexa.app.R
-import io.github.catlinux.keynexa.app.security.CodesCopyProblem
 import io.github.catlinux.keynexa.app.settings.SettingsValues
 import io.github.catlinux.keynexa.app.settings.ThemeMode
+import io.github.catlinux.keynexa.platform.codes.CodesCopyProblem
 import io.github.catlinux.keynexa.session.CloudBackupSource
 import io.github.catlinux.keynexa.sync.SyncLocal
 import io.github.catlinux.keynexa.ui.theme.LocalDarkTheme

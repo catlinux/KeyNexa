@@ -1,4 +1,4 @@
-package io.github.catlinux.keynexa.app.security
+package io.github.catlinux.keynexa.platform.codes
 
 import io.github.catlinux.keynexa.vault.CodesSnapshot
 import io.github.catlinux.keynexa.vault.Entry

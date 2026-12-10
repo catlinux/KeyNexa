@@ -1,4 +1,4 @@
-package io.github.catlinux.keynexa.app.security
+package io.github.catlinux.keynexa.platform.codes
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNotNull

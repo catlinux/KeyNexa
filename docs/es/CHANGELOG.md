@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.22.2] - 2026-12-10
+
+### Cambiado
+
+- la copia de los códigos (cifrado en sobre, archivos y política) pasa al módulo JVM compartido para que el cliente de escritorio la use; sin cambio de comportamiento, las copias que ya existen se siguen abriendo.
+
 ## [1.22.1] - 2026-12-10
 
 ### Corregido

@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.22.2] - 2026-12-10
+
+### Changed
+
+- the codes copy (envelope encryption, files and policy) moves to the shared JVM module so the desktop client can use it; no change in behaviour, the existing copies keep opening.
+
 ## [1.22.1] - 2026-12-10
 
 ### Fixed

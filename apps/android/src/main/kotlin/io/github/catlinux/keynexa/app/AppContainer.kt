@@ -15,9 +15,7 @@ import io.github.catlinux.keynexa.app.security.AutoLock
 import io.github.catlinux.keynexa.app.security.BiometricKeys
 import io.github.catlinux.keynexa.app.security.BiometricStore
 import io.github.catlinux.keynexa.app.security.BiometricUnlock
-import io.github.catlinux.keynexa.app.security.CodesCopy
 import io.github.catlinux.keynexa.app.security.CodesKeys
-import io.github.catlinux.keynexa.app.security.CodesStore
 import io.github.catlinux.keynexa.app.security.LockTimer
 import io.github.catlinux.keynexa.app.settings.AppSettings
 import io.github.catlinux.keynexa.app.vault.KnownVaultsStore
@@ -27,6 +25,8 @@ import io.github.catlinux.keynexa.platform.FileMergedCopies
 import io.github.catlinux.keynexa.platform.FileSaveJournal
 import io.github.catlinux.keynexa.platform.SafStoragePort
 import io.github.catlinux.keynexa.platform.SafVaultAccess
+import io.github.catlinux.keynexa.platform.codes.CodesCopy
+import io.github.catlinux.keynexa.platform.codes.CodesStore
 import io.github.catlinux.keynexa.session.KnownVault
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.session.SessionSyncLocal
