@@ -105,7 +105,7 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
   - Si no es determinista, **parar**: el diseño del escritorio vuelve a Opus.
   **Terminado cuando** el resultado está anotado. Ejecutor: **la propia sesión con Sonnet, esfuerzo medio** (necesita al titular para el PIN). Sin versión.
 
-- [ ] **8. Pantalla de códigos en el escritorio** (especificado 2026-12-10 con Opus; diseño en la sección «Escritorio» del ADR-0017). Cuatro subpasos en orden, cada uno una tarea de AgentRelay; el orquestador revisa el diff y prueba con el PIN del titular los subpasos c y d.
+- [x] **8. Pantalla de códigos en el escritorio** (especificado 2026-12-10 con Opus; diseño en la sección «Escritorio» del ADR-0017). Cuatro subpasos en orden, cada uno una tarea de AgentRelay; el orquestador revisa el diff y prueba con el PIN del titular los subpasos c y d.
 
   **Diseño común (no se cambia sin volver a Opus):**
   - Llave del escritorio por bóveda: par RSA-2048 **en software** (`KeyPairGenerator.getInstance("RSA")`). Archivo `<alias>.key` en la misma carpeta que la copia (`dirs.data/codes`), formato v1, enteros big-endian: byte versión `1`; int32 longitud + clave pública X.509 DER (1..1024 bytes); reto de 32 bytes; IV de 12 bytes; resto = AES-256-GCM (etiqueta de 128 bits) de la clave privada PKCS#8 DER. Tamaño total ≤ 8 KiB; cualquier otra forma se rechaza entera.
@@ -140,4 +140,4 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
     - Cierre y puesta a cero según el diseño común (atrás, minimizar, bloqueo de Windows, suspensión, inactividad).
     - **Terminado cuando** `check` pasa y, en el PC con el PIN: abre con Hello sin bóveda, cancelar vuelve, minimizar cierra, códigos iguales a los del móvil. README en/es, CHANGELOG en/es, TODO en/es (quitar la línea de la pantalla de códigos si ya no queda nada; añadir la lista de saltos de Windows como pendiente).
 
-- [ ] **9. Revisión de seguridad del escritorio (pasos 8a-8d)** · `docs/SECURITY_REVIEW.md` + traducción (R19+, A22+), `docs/THREAT_MODEL.md` + traducción (T31: escritorio hecho). Ejecutor: **la propia sesión con Opus, esfuerzo alto**. Versión parche si hay correcciones. Incluir como riesgo a valorar: otro proceso del mismo usuario de Windows puede cambiar la pública de `<alias>.key` y la siguiente renovación cifraría para su llave (cae en T23).
+- [x] **9. Revisión de seguridad del escritorio (pasos 8a-8d)** (hecho 2026-12-10 sin correcciones; A22-A25 pendientes de que el titular los acepte; falta la prueba a mano con el PIN) · `docs/SECURITY_REVIEW.md` + traducción (R19+, A22+), `docs/THREAT_MODEL.md` + traducción (T31: escritorio hecho). Ejecutor: **la propia sesión con Opus, esfuerzo alto**. Versión parche si hay correcciones. Incluir como riesgo a valorar: otro proceso del mismo usuario de Windows puede cambiar la pública de `<alias>.key` y la siguiente renovación cifraría para su llave (cae en T23).

@@ -180,6 +180,21 @@ Over adb with a fictitious vault, on 2026-12-10: the codes match the desktop's; 
 - The choice of vault, with two vaults that keep a copy.
 - Updates end to end, as in the previous review.
 
+### Desktop part (2026-12-10)
+
+Done on version 1.24.0, after the desktop steps of the plan (1.22.2 to 1.24.0): the move of the copy to `platform/jvm`, `DesktopCodesKeys` in `platform/desktop`, and the switch, the codes screen and the locked flow in `apps/desktop`. A spike first confirmed that a Windows Hello signature of one challenge is the same across processes (ADR-0017). No finding needed a fix.
+
+| # | Severity | Point | Decision |
+| --- | --- | --- | --- |
+| A22 | Low | The public key in `<alias>.key` is in clear and refreshing uses it without Hello, so another process of the same Windows user could replace it, and the next refresh would encrypt the codes for its own key. | **Pending the owner's decision** (proposed: accept). Such a process can already read KeyNexa's memory and private data (T23); the associated data still stops a replaced public key from opening the real private key. |
+| A23 | Info | After Hello, the private key is a JCA object and the decrypting cipher holds it until the garbage collector frees it; neither can be zeroed. | **Pending the owner's decision** (proposed: accept), as A8 and A13: the PKCS#8 bytes, the signature and the derived key are zeroed, and the cipher is used once. |
+| A24 | Info | The idle check of the locked codes screen runs every 15 seconds, so the screen can stay up to 15 seconds past the idle time. | **Pending the owner's decision** (proposed: accept). |
+| A25 | Info | The codes and the quick unlock share the Windows Hello credential. Resetting or removing Windows Hello makes the codes copy unreadable: it is deleted at the next attempt and comes back after turning the option on again. | **Pending the owner's decision** (proposed: accept): it is the desktop counterpart of the fingerprint invalidation on Android. |
+
+**Checked without findings:** the key file has a strict parser (version, lengths, total size, a valid X.509 public key) and is replaced atomically; the private key is sealed with AES-256-GCM under HKDF-SHA256 of the Hello signature, with the alias and the public key in the associated data; a cancel or a Hello failure deletes nothing, and only an unreadable key or copy is invalidated; the Hello credential is created only when missing and never deleted or replaced (`FailIfExists`), so turning off the quick unlock leaves the codes working; the decrypted codes are zeroed when the screen leaves, when the window is minimised, when Windows locks or suspends (whatever the vault settings), and after the idle time; a copied code goes through the sensitive clipboard; the switch appears only with Hello and an open vault; nothing logs.
+
+**Still to check by hand (desktop, with the owner's PIN):** turning the option on asks for Hello and leaves `<alias>.key` and `<alias>.codes` in `%LOCALAPPDATA%\KeyNexa\codes` with nothing in clear; the *Codes* button of the home opens the codes with Hello and the codes match the phone; cancelling goes back; minimising closes them; the option off deletes the key and the copy.
+
 ## Verdict
 
 No high-severity finding is open in any of the four reviews. The Android 1.0 shipped after the first one. The owner accepted point A15 (option a). For the desktop to leave pre-release: the hand checks above, decision D9, A8's follow-up, and the independent review the roadmap asks for (another model or a person), which none of these reviews is.

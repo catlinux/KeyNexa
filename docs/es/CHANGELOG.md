@@ -6,6 +6,10 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+### Seguridad
+
+- Revisión de seguridad de la pantalla de códigos del escritorio (A22–A25 en `docs/es/SECURITY_REVIEW.md`, pendientes de la decisión del titular); T31 también está hecho en Windows.
+
 ## [1.24.0] - 2026-12-10
 
 ### Añadido

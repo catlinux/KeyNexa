@@ -180,6 +180,21 @@ Por adb con una bóveda ficticia, el 2026-12-10: los códigos coinciden con los 
 - La elección de bóveda, con dos bóvedas que guarden copia.
 - Las actualizaciones de punta a punta, como en la revisión anterior.
 
+### Parte del escritorio (2026-12-10)
+
+Hecha sobre la versión 1.24.0, tras los pasos de escritorio del plan (1.22.2 a 1.24.0): el traslado de la copia a `platform/jvm`, `DesktopCodesKeys` en `platform/desktop`, y el interruptor, la pantalla de códigos y el flujo con la bóveda cerrada en `apps/desktop`. Antes, una prueba confirmó que la firma de Windows Hello de un mismo reto es igual en procesos distintos (ADR-0017). Ningún hallazgo necesitó arreglo.
+
+| # | Gravedad | Punto | Decisión |
+| --- | --- | --- | --- |
+| A22 | Baja | La clave pública de `<alias>.key` está en claro y la renovación la usa sin Hello, así que otro proceso del mismo usuario de Windows podría cambiarla y la siguiente renovación cifraría los códigos con su propia llave. | **Pendiente de la decisión del titular** (propuesta: aceptar). Un proceso así ya puede leer la memoria y los datos privados de KeyNexa (T23); los datos asociados siguen impidiendo que una pública cambiada abra la privada real. |
+| A23 | Info | Tras Hello, la clave privada es un objeto de la JCA y el cifrador que descifra la guarda hasta que el recolector de basura la libera; ninguno de los dos se puede poner a cero. | **Pendiente de la decisión del titular** (propuesta: aceptar), como A8 y A13: los bytes PKCS#8, la firma y la llave derivada se ponen a cero, y el cifrador se usa una sola vez. |
+| A24 | Info | La comprobación de inactividad de la pantalla de códigos con la bóveda cerrada se hace cada 15 segundos, así que la pantalla puede seguir hasta 15 segundos después del tiempo de inactividad. | **Pendiente de la decisión del titular** (propuesta: aceptar). |
+| A25 | Info | Los códigos y el desbloqueo rápido comparten la credencial de Windows Hello. Restablecer o quitar Windows Hello deja ilegible la copia de los códigos: se borra en el siguiente intento y vuelve al activar de nuevo la opción. | **Pendiente de la decisión del titular** (propuesta: aceptar): es el equivalente en el escritorio de la invalidación por huellas de Android. |
+
+**Comprobado sin hallazgos:** el archivo de la llave tiene un lector estricto (versión, longitudes, tamaño total, una pública X.509 válida) y se sustituye de forma atómica; la privada se sella con AES-256-GCM bajo HKDF-SHA256 de la firma de Hello, con el alias y la pública en los datos asociados; cancelar o un fallo de Hello no borran nada, y solo una llave o copia ilegible se invalida; la credencial de Hello solo se crea si falta y nunca se borra ni se reemplaza (`FailIfExists`), así que desactivar el desbloqueo rápido no estropea los códigos; los códigos descifrados se ponen a cero al salir de la pantalla, al minimizar la ventana, al bloquearse o suspenderse Windows (digan lo que digan los ajustes de la bóveda) y tras el tiempo de inactividad; un código copiado pasa por el portapapeles sensible; el interruptor solo aparece con Hello y una bóveda abierta; nada escribe en el registro.
+
+**Pendiente de comprobar a mano (escritorio, con el PIN del titular):** activar la opción pide Hello y deja `<alias>.key` y `<alias>.codes` en `%LOCALAPPDATA%\KeyNexa\codes` sin nada en claro; el botón *Códigos* del inicio abre los códigos con Hello y coinciden con los del móvil; cancelar vuelve; minimizar los cierra; desactivar la opción borra la llave y la copia.
+
 ## Veredicto
 
 No queda abierto ningún hallazgo de gravedad alta en ninguna de las cuatro revisiones. La 1.0 de Android salió tras la primera. El titular aceptó el punto A15 (opción a). Para que el escritorio deje de ser una versión preliminar: las comprobaciones a mano de arriba, la decisión D9, lo que queda de A8 y la revisión independiente que pide la hoja de ruta (otro modelo o una persona), que ninguna de estas revisiones es.

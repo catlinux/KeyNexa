@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Security
+
+- Security review of the desktop codes screen (A22–A25 in `docs/SECURITY_REVIEW.md`, pending the owner's decision); T31 is done on Windows too.
+
 ## [1.24.0] - 2026-12-10
 
 ### Added
