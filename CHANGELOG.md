@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.4] - 2026-12-10
+
+### Added
+
+- Core: the format of the codes copy for the codes screen (ADR-0017), read strictly and tested with malformed input and fuzzing; not used by the apps yet.
+
 ## [1.20.3] - 2026-12-10
 
 ### Fixed

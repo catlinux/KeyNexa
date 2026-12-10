@@ -31,8 +31,8 @@ private val TIME_OTP_SECRET_FIELDS =
 
 internal const val TOTP_DEFAULT_PERIOD = 30
 internal const val TOTP_DEFAULT_DIGITS = 6
-private const val MIN_DIGITS = 6
-private const val MAX_DIGITS = 8
+internal const val MIN_DIGITS = 6
+internal const val MAX_DIGITS = 8
 private const val SETTINGS_SEPARATOR = ';'
 private const val PARAMETER_SEPARATOR = '&'
 private const val NAME_SEPARATOR = '='

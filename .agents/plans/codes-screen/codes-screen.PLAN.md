@@ -37,7 +37,7 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
   - Importar: después de guardar, avisar «Códigos importados: N» (N = cuentas aplicadas, sin contar las omitidas ni las no admitidas), con el mecanismo de avisos que ya usa la app (no añadir bibliotecas). En el escritorio, igual.
   **Terminado cuando** pasa `check` y, en el móvil, `uiautomator dump` muestra la etiqueta y el valor en el nodo del desplegable. Sin TalkBack. Ejecutor: **AgentRelay, esfuerzo medio**. Versión **1.20.3** (parche).
 
-- [ ] **3. Formato de la copia de códigos en el núcleo** · `core/vault/.../CodesSnapshot.kt` (nuevo) y `CodesSnapshotTest.kt`.
+- [x] **3. Formato de la copia de códigos en el núcleo** (hecho 2026-12-10, 1.20.4; revisado por el orquestador con Opus: lectura acotada, puesta a cero al fallar, secretos sin compartir con la bóveda, mismos rangos que el lector de TOTP; el llamador debe poner a cero los bytes en claro que pasa a `decode` y los que devuelve `encode`) · `core/vault/.../CodesSnapshot.kt` (nuevo) y `CodesSnapshotTest.kt`.
   - `CodesSnapshot(writtenAt: Instant, items: List<CodeItem>)` y `CodeItem(entryId: UUID, title: String, userName: String, account: String?, config: TotpConfig)`. Su `toString` no muestra secretos.
   - `Vault.codesSnapshot(now): CodesSnapshot`: las entradas con `totp()` legible, fuera de la papelera, ordenadas por título.
   - `encode(): ByteArray` y `CodesSnapshot.decode(bytes): CodesSnapshot?`. Formato:

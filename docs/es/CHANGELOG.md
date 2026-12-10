@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.4] - 2026-12-10
+
+### Añadido
+
+- Núcleo: el formato de la copia de los códigos para la pantalla de códigos (ADR-0017), leído de forma estricta y probado con entradas mal formadas y fuzzing; las apps aún no lo usan.
+
 ## [1.20.3] - 2026-12-10
 
 ### Corregido
