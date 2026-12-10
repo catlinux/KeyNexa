@@ -6,10 +6,6 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
-### Seguridad
-
-- Revisión de seguridad de la pantalla de códigos del escritorio (A22–A25 en `docs/es/SECURITY_REVIEW.md`, pendientes de la decisión del titular); T31 también está hecho en Windows.
-
 ## [1.24.0] - 2026-12-10
 
 ### Añadido
@@ -18,7 +14,8 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ### Seguridad
 
-- los códigos descifrados se cierran al minimizar la ventana, al bloquearse o suspenderse Windows, o tras el tiempo de inactividad.
+- Escritorio: los códigos descifrados se cierran al minimizar la ventana, al bloquearse o suspenderse Windows, o tras el tiempo de inactividad.
+- Revisión de seguridad de la pantalla de códigos del escritorio: sin correcciones, A22–A25 aceptados por el titular (`docs/es/SECURITY_REVIEW.md`); T31 también está hecho en Windows.
 
 ## [1.23.0] - 2026-12-10
 

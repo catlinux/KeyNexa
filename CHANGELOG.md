@@ -6,10 +6,6 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-### Security
-
-- Security review of the desktop codes screen (A22–A25 in `docs/SECURITY_REVIEW.md`, pending the owner's decision); T31 is done on Windows too.
-
 ## [1.24.0] - 2026-12-10
 
 ### Added
@@ -18,7 +14,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Security
 
-- the decrypted codes close when the window is minimised, Windows locks or suspends, or after the idle time.
+- Desktop: the decrypted codes close when the window is minimised, Windows locks or suspends, or after the idle time.
+- Security review of the desktop codes screen: no fixes needed, A22–A25 accepted by the owner (`docs/SECURITY_REVIEW.md`); T31 is done on Windows too.
 
 ## [1.23.0] - 2026-12-10
 
