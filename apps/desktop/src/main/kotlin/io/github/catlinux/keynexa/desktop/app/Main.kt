@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,7 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -32,6 +37,7 @@ import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import io.github.catlinux.keynexa.desktop.CodesKeyCreate
 import io.github.catlinux.keynexa.desktop.OpenResult
 import io.github.catlinux.keynexa.desktop.Theme
 import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
@@ -41,6 +47,7 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_p
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_user_name
 import io.github.catlinux.keynexa.desktop.app.generated.resources.home_open_existing
 import io.github.catlinux.keynexa.desktop.app.generated.resources.instance_already_open
+import io.github.catlinux.keynexa.platform.codes.codesAliasFor
 import io.github.catlinux.keynexa.session.CloudBackupSource
 import io.github.catlinux.keynexa.session.KnownVault
 import io.github.catlinux.keynexa.session.KnownVaults
@@ -53,6 +60,7 @@ import io.github.catlinux.keynexa.update.UpdateChoice
 import io.github.catlinux.keynexa.update.UpdateDownload
 import io.github.catlinux.keynexa.vault.NewVault
 import io.github.catlinux.keynexa.vault.VaultLocation
+import io.github.catlinux.keynexa.vault.codesSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -126,6 +134,7 @@ private fun ApplicationScope.KeyNexaWindow(
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<KnownVault?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var codesOpen by remember { mutableStateOf(false) }
     var cloudOpen by remember { mutableStateOf(false) }
     var cloudPickerOpen by remember { mutableStateOf(false) }
     var cloudConfigured by remember { mutableStateOf(false) }
@@ -153,6 +162,10 @@ private fun ApplicationScope.KeyNexaWindow(
     }
     val view = remember { DesktopVaultState(container.clipboard, session) }
     var quickUnlockSupported by remember { mutableStateOf(false) }
+    var codesEnabled by remember { mutableStateOf(false) }
+    var codesBusy by remember { mutableStateOf(false) }
+    var codesFailed by remember { mutableStateOf(false) }
+    val codesProblem by container.codesCopy.problem.collectAsState()
     var quickArmed by remember { mutableStateOf(false) }
     var quickBusy by remember { mutableStateOf(false) }
     var quickNotice by remember { mutableStateOf<QuickNotice?>(null) }
@@ -230,6 +243,7 @@ private fun ApplicationScope.KeyNexaWindow(
     }
     LaunchedEffect(openVault) {
         val content = (state as? SessionState.Open)?.current
+        codesOpen = false
         if (content != null) view.open(content) else view.reset()
     }
     val unlockTarget =
@@ -240,6 +254,63 @@ private fun ApplicationScope.KeyNexaWindow(
         }
     // Hello is asked once, at start-up and off the interface thread; without it the option is never shown.
     LaunchedEffect(Unit) { quickUnlockSupported = withContext(Dispatchers.IO) { container.hello.isSupported() } }
+    // The codes switch starts from what is stored and is read again after every change to the copy (ADR-0017).
+    LaunchedEffect(settingsOpen, openVault, container.codesRevision) {
+        val location = openVault?.location?.value
+        codesEnabled = location != null && withContext(Dispatchers.IO) { container.codesCopy.isEnabled(location) }
+    }
+    val changeCodesEnabled: (Boolean) -> Unit = { wanted ->
+        val open = state as? SessionState.Open
+        when {
+            open == null -> codesEnabled = false
+            !wanted -> container.codesCopy.disable(open.vault.location.value)
+            !codesBusy -> {
+                codesBusy = true
+                codesFailed = false
+                scope.launch {
+                    val location = open.vault.location.value
+                    val created = withContext(Dispatchers.IO) { container.codesKeys.create(codesAliasFor(location)) }
+                    if (created is CodesKeyCreate.Created) {
+                        container.codesCopy.enable(location, open.current)
+                    } else {
+                        codesEnabled = false
+                        codesFailed = created is CodesKeyCreate.Failed
+                    }
+                    codesBusy = false
+                }
+            }
+        }
+    }
+    val reactivateCodes: () -> Unit = {
+        val open = state as? SessionState.Open
+        if (open != null && !codesBusy) {
+            codesBusy = true
+            codesFailed = false
+            scope.launch {
+                val location = open.vault.location.value
+                val created = withContext(Dispatchers.IO) { container.codesKeys.create(codesAliasFor(location)) }
+                if (created is CodesKeyCreate.Created) {
+                    container.codesCopy.refresh(location, open.current)
+                } else {
+                    codesFailed = created is CodesKeyCreate.Failed
+                }
+                codesBusy = false
+            }
+        }
+    }
+    val codesSettings =
+        if (quickUnlockSupported && openVault != null) {
+            CodesSettingsState(
+                enabled = codesEnabled,
+                busy = codesBusy,
+                failed = codesFailed,
+                problem = codesProblem,
+                onEnabledChange = changeCodesEnabled,
+                onReactivate = reactivateCodes,
+            )
+        } else {
+            null
+        }
     // Turning the option off, or losing Hello, forgets what was armed.
     LaunchedEffect(quickEnabled) {
         if (!quickEnabled) {
@@ -374,6 +445,7 @@ private fun ApplicationScope.KeyNexaWindow(
     val lockNow: () -> Unit = {
         selected = null
         settingsOpen = false
+        codesOpen = false
         container.clipboard.clearNow()
         session.lock()
     }
@@ -381,13 +453,19 @@ private fun ApplicationScope.KeyNexaWindow(
         onCloseRequest = closeApp,
         onKeyEvent = { event ->
             idle.restart()
+            val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
             val open = state as? SessionState.Open
             val shortcut = shortcutOf(event)
-            if (open != null && shortcut != null) {
-                runShortcut(shortcut, view, open.current, userNameLabel, passwordLabel, lockNow, syncNow)
-                true
-            } else {
-                false
+            when {
+                codesOpen && escape -> {
+                    codesOpen = false
+                    true
+                }
+                open != null && !codesOpen && shortcut != null -> {
+                    runShortcut(shortcut, view, open.current, userNameLabel, passwordLabel, lockNow, syncNow)
+                    true
+                }
+                else -> false
             }
         },
         state = rememberWindowState(size = WindowSize),
@@ -457,6 +535,7 @@ private fun ApplicationScope.KeyNexaWindow(
                             onOpenCloud = { cloudOpen = true },
                             cloudSyncState = cloudSyncState,
                             quickUnlockSupported = quickUnlockSupported,
+                            codes = codesSettings,
                             updatePhase = updatePhase,
                             onCheckUpdates = { checkForUpdates(true) },
                         )
@@ -478,6 +557,10 @@ private fun ApplicationScope.KeyNexaWindow(
                             onSyncNow = syncNow,
                             onBringFromCloud = if (canBringFromCloud) ({ cloudPickerOpen = true }) else null,
                             quickUnlock = quickUnlockUi,
+                            codesOpen = codesOpen,
+                            onOpenCodes = { codesOpen = true },
+                            onCloseCodes = { codesOpen = false },
+                            onForgetCodes = { location -> container.codesCopy.forget(location.value) },
                         )
                     }
                 }
@@ -521,7 +604,7 @@ private fun ApplicationScope.KeyNexaWindow(
 }
 
 /** The screen for the current state: the open vault, the unlock screen of the picked vault, or the home list. */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 private fun KeyNexaScreen(
     session: VaultSession,
@@ -540,6 +623,10 @@ private fun KeyNexaScreen(
     onSyncNow: () -> Unit,
     onBringFromCloud: (() -> Unit)?,
     quickUnlock: QuickUnlockUi,
+    codesOpen: Boolean,
+    onOpenCodes: () -> Unit,
+    onCloseCodes: () -> Unit,
+    onForgetCodes: (VaultLocation) -> Unit,
 ) {
     val unlockVault =
         when (state) {
@@ -549,22 +636,34 @@ private fun KeyNexaScreen(
         }
     when {
         state is SessionState.Open ->
-            DesktopVaultScreen(
-                state = state,
-                view = view,
-                onLock = onLock,
-                onSettings = onSettings,
-                onRetrySave = session::retrySave,
-                onRestoreUnsaved = session::restoreUnsaved,
-                onDiscardUnsaved = session::discardUnsaved,
-                onDeleteConflictCopies = session::deleteConflictCopies,
-                onMergeOtherPassword = session::mergeOtherPasswordCopies,
-                onDismissConflicts = session::dismissConflicts,
-                syncEnabled = syncEnabled,
-                syncIndicator = syncIndicator,
-                onSyncNow = onSyncNow,
-                parent = parent,
-            )
+            if (codesOpen) {
+                val snapshot = remember(state.current) { state.current.codesSnapshot(Instant.now()) }
+                DisposableEffect(snapshot) { onDispose { snapshot.wipe() } }
+                DesktopCodesScreen(
+                    snapshot = snapshot,
+                    writtenAt = null,
+                    onCopy = { item, code -> view.copy(code, item.title, sensitive = true) },
+                    onBack = onCloseCodes,
+                )
+            } else {
+                DesktopVaultScreen(
+                    state = state,
+                    view = view,
+                    onLock = onLock,
+                    onSettings = onSettings,
+                    onCodes = onOpenCodes,
+                    onRetrySave = session::retrySave,
+                    onRestoreUnsaved = session::restoreUnsaved,
+                    onDiscardUnsaved = session::discardUnsaved,
+                    onDeleteConflictCopies = session::deleteConflictCopies,
+                    onMergeOtherPassword = session::mergeOtherPasswordCopies,
+                    onDismissConflicts = session::dismissConflicts,
+                    syncEnabled = syncEnabled,
+                    syncIndicator = syncIndicator,
+                    onSyncNow = onSyncNow,
+                    parent = parent,
+                )
+            }
         unlockVault != null ->
             DesktopUnlockScreen(
                 parent = parent,
@@ -595,6 +694,7 @@ private fun KeyNexaScreen(
                 useKeypad = useKeypad,
                 parent = parent,
                 onBringFromCloud = onBringFromCloud,
+                onForgetCodes = onForgetCodes,
             )
     }
 }
@@ -611,6 +711,7 @@ private fun KeyNexaHome(
     useKeypad: Boolean,
     parent: Frame,
     onBringFromCloud: (() -> Unit)?,
+    onForgetCodes: (VaultLocation) -> Unit,
 ) {
     var vaults by remember { mutableStateOf(knownVaults.all()) }
     var creating by remember { mutableStateOf(false) }
@@ -644,6 +745,7 @@ private fun KeyNexaHome(
             reminder = reminder,
             onRemove = { vault ->
                 knownVaults.remove(vault.location)
+                onForgetCodes(vault.location)
                 vaults = knownVaults.all()
             },
             onOpen = onSelect,

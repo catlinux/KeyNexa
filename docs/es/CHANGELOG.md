@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.23.0] - 2026-12-10
+
+### Añadido
+
+- Escritorio: *Códigos con Windows Hello* en Ajustes guarda una copia cifrada de los códigos de doble factor de una bóveda, y el botón *Códigos* de la bóveda abierta muestra todos sus códigos en una pantalla (ADR-0017).
+
 ## [1.22.3] - 2026-12-10
 
 ### Añadido

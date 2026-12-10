@@ -7,6 +7,7 @@ import io.github.catlinux.keynexa.desktop.ClipboardTimer
 import io.github.catlinux.keynexa.desktop.DesktopCloudBackup
 import io.github.catlinux.keynexa.desktop.DesktopCloudStores
 import io.github.catlinux.keynexa.desktop.DesktopCloudSync
+import io.github.catlinux.keynexa.desktop.DesktopCodesKeys
 import io.github.catlinux.keynexa.desktop.DesktopDirs
 import io.github.catlinux.keynexa.desktop.DesktopSettings
 import io.github.catlinux.keynexa.desktop.DesktopSettingsStore
@@ -16,7 +17,10 @@ import io.github.catlinux.keynexa.desktop.HelloSigner
 import io.github.catlinux.keynexa.desktop.QuickUnlock
 import io.github.catlinux.keynexa.desktop.SystemEvents
 import io.github.catlinux.keynexa.kdbx.KotpassKdbxEngine
+import io.github.catlinux.keynexa.platform.codes.CodesCopy
+import io.github.catlinux.keynexa.platform.codes.CodesStore
 import io.github.catlinux.keynexa.session.KnownVaults
+import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.session.SessionSyncLocal
 import io.github.catlinux.keynexa.session.VaultReaders
 import io.github.catlinux.keynexa.session.VaultSession
@@ -31,6 +35,7 @@ import io.github.catlinux.keynexa.update.ManifestVerifier
 import io.github.catlinux.keynexa.update.UpdateKeys
 import io.github.catlinux.keynexa.update.UpdateService
 import io.github.catlinux.keynexa.update.UpdateStateStore
+import io.github.catlinux.keynexa.vault.Vault
 import io.github.catlinux.keynexa.vault.VaultLocation
 import io.github.catlinux.keynexa.windows.DpapiSecretBox
 import io.github.catlinux.keynexa.windows.WindowsCaptureGuard
@@ -38,6 +43,11 @@ import io.github.catlinux.keynexa.windows.WindowsClipboard
 import io.github.catlinux.keynexa.windows.WindowsDirs
 import io.github.catlinux.keynexa.windows.WindowsHello
 import io.github.catlinux.keynexa.windows.WindowsSystemEvents
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -79,6 +89,28 @@ class DesktopContainer {
     /** The native handle of the main window, so the Hello prompt can be brought in front of it. */
     @Volatile
     var windowHandle: Long? = null
+
+    private val codesDir = dirs.data.resolve(CODES).toFile()
+
+    /** The codes keys of the vaults, whose private half is sealed with a Windows Hello signature (ADR-0017). */
+    val codesKeys =
+        DesktopCodesKeys(codesDir, HelloSigner { hello.sign(it, windowHandle) })
+
+    /** Bumped after every change to a codes copy, so the screens read the new state. */
+    var codesRevision by mutableStateOf(0)
+        private set
+
+    /** The work of the codes copy and of following the open vault, off the interface thread. */
+    private val codesScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The encrypted copy of the codes, written while a vault with the option is open (ADR-0017). */
+    val codesCopy =
+        CodesCopy(
+            keys = codesKeys,
+            store = CodesStore(codesDir),
+            scope = codesScope,
+            onChange = { codesRevision++ },
+        )
 
     /** The quick-unlock policy: it holds the vault components, encrypted, only in memory. */
     val quickUnlock =
@@ -175,10 +207,33 @@ class DesktopContainer {
                     cloudSync.trigger(it, syncLocal())
                 },
             )
+        followOpenVaults()
+    }
+
+    /**
+     * Writes the copy of the codes whenever the open vault becomes a new object: a fresh open, a save that changed it
+     * or a reload from disk. The identity check, as on Android, avoids walking the whole vault on every state change.
+     */
+    private fun followOpenVaults() {
+        var previous: Vault? = null
+        session.state
+            .onEach { state ->
+                if (state is SessionState.Open) {
+                    if (state.current !== previous) {
+                        previous = state.current
+                        codesCopy.refresh(state.vault.location.value, state.current)
+                    }
+                } else {
+                    previous = null
+                }
+            }.launchIn(codesScope)
     }
 
     private companion object {
         /** Enough for a save with a slow key derivation and a read back on a slow disk. */
         const val VAULT_WORK_TIMEOUT_MILLIS = 30_000L
+
+        /** Where the encrypted copies of the codes and their keys live (ADR-0017). */
+        const val CODES = "codes"
     }
 }

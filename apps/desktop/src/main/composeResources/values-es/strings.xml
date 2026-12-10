@@ -137,6 +137,7 @@
     <string name="edit_expiry_hint">AAAA-MM-DD, vacío si no caduca</string>
     <string name="edit_expiry_invalid">Escribe un día como AAAA-MM-DD.</string>
     <string name="top_import">Importar códigos</string>
+    <string name="top_codes">Códigos</string>
     <string name="import_title">Importar de Google Authenticator</string>
     <string name="import_intro">En Google Authenticator elige Transferir cuentas, Exportar cuentas, guarda una imagen de cada código QR que muestre y ábrela aquí (o pega su enlace). Después elige dónde va el código de cada cuenta. No cambia nada hasta que pulses Importar. Borra las imágenes después.</string>
     <string name="import_wrong_qr">Eso no es una exportación de Google Authenticator.</string>
@@ -162,6 +163,11 @@
     <string name="import_replace_title">¿Reemplazar los códigos existentes?</string>
     <string name="import_replace_message">Algunas de las entradas elegidas ya tienen otro código de doble factor. Importar lo reemplaza; el anterior queda en el historial de la entrada.</string>
     <string name="import_replace_confirm">Reemplazar e importar</string>
+    <string name="codes_title">Códigos</string>
+    <string name="codes_back">Atrás</string>
+    <string name="codes_search_label">Buscar en tus códigos</string>
+    <string name="codes_empty">No hay códigos de doble factor en esta bóveda</string>
+    <string name="codes_written_at">Copia del %1$s</string>
     <string name="edit_totp_title">Código de doble factor (TOTP)</string>
     <string name="edit_totp_none">Todavía no hay código.</string>
     <string name="edit_totp_paste_link">Pegar enlace</string>
@@ -298,6 +304,12 @@
     <string name="settings_quick_unlock">Desbloquear con Windows Hello</string>
     <string name="settings_quick_unlock_help">Quien sepa tu PIN de Windows podrá abrir la bóveda hasta que pase este tiempo.</string>
     <string name="settings_quick_unlock_after">Pedir de nuevo la contraseña maestra tras</string>
+    <string name="settings_codes_hello">Códigos con Windows Hello</string>
+    <string name="settings_codes_hello_help">Abre los códigos de doble factor de esta bóveda con Windows Hello, sin la contraseña maestra</string>
+    <string name="settings_codes_hello_failed">No se ha podido usar Windows Hello</string>
+    <string name="settings_codes_hello_again">Volver a activar con Windows Hello</string>
+    <string name="settings_codes_problem_key">Falta la llave de la copia de los códigos o ya no se abre</string>
+    <string name="settings_codes_problem_write">No se ha podido escribir la copia de los códigos</string>
     <string name="settings_section_clipboard">Portapapeles</string>
     <string name="settings_clipboard_delay">Tiempo que un secreto copiado queda en el portapapeles</string>
     <string name="settings_clipboard_note">Al bloquear la bóveda o al salir de la aplicación el portapapeles se borra siempre.</string>

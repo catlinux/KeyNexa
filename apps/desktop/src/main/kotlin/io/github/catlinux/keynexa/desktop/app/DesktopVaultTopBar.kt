@@ -41,6 +41,7 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.save_saving
 import io.github.catlinux.keynexa.desktop.app.generated.resources.search_clear
 import io.github.catlinux.keynexa.desktop.app.generated.resources.search_field_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.tooltip_shortcut
+import io.github.catlinux.keynexa.desktop.app.generated.resources.top_codes
 import io.github.catlinux.keynexa.desktop.app.generated.resources.top_import
 import io.github.catlinux.keynexa.session.SessionState
 import io.github.catlinux.keynexa.sync.SaveFailure
@@ -79,6 +80,7 @@ internal fun VaultTopBar(
     syncIndicator: SyncIndicator,
     onSyncNow: () -> Unit,
     onImport: () -> Unit,
+    onCodes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary) {
@@ -107,6 +109,7 @@ internal fun VaultTopBar(
             if (syncEnabled) SyncNowButton(onSyncNow = onSyncNow)
             NewEntryButton(vault = state.current, view = view)
             ImportButton(onImport = onImport)
+            CodesButton(onCodes = onCodes)
             SettingsButton(onSettings = onSettings)
             LockButton(onLock = onLock)
         }
@@ -210,6 +213,26 @@ private fun ImportButton(
     ShortcutTooltip(text = stringResource(Res.string.import_title), modifier = modifier) {
         OutlinedButton(
             onClick = onImport,
+            shape = ControlShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = BORDER_ALPHA)),
+            modifier = Modifier.heightIn(min = ControlHeight),
+        ) {
+            Text(text = label)
+        }
+    }
+}
+
+/** Opening the screen with every two-factor code of the open vault (ADR-0017). */
+@Composable
+private fun CodesButton(
+    onCodes: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(Res.string.top_codes)
+    ShortcutTooltip(text = label, modifier = modifier) {
+        OutlinedButton(
+            onClick = onCodes,
             shape = ControlShape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = BORDER_ALPHA)),

@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-10
+
+### Added
+
+- Desktop: *Codes with Windows Hello* in Settings keeps an encrypted copy of a vault's two-factor codes, and the *Codes* button of the open vault shows all its codes on one screen (ADR-0017).
+
 ## [1.22.3] - 2026-12-10
 
 ### Added

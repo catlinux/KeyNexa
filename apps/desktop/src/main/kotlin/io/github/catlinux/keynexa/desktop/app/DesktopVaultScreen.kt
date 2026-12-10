@@ -55,6 +55,7 @@ internal fun DesktopVaultScreen(
     view: DesktopVaultState,
     onLock: () -> Unit,
     onSettings: () -> Unit,
+    onCodes: () -> Unit,
     onRetrySave: () -> Unit,
     onRestoreUnsaved: () -> Unit,
     onDiscardUnsaved: () -> Unit,
@@ -79,6 +80,7 @@ internal fun DesktopVaultScreen(
             syncIndicator = syncIndicator,
             onSyncNow = onSyncNow,
             onImport = { importing = true },
+            onCodes = onCodes,
         )
         VaultNotices(
             state = state,

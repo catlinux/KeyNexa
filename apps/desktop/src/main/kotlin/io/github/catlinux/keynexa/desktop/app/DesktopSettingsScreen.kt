@@ -40,6 +40,12 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_auto_
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_back
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_clipboard_delay
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_clipboard_note
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_hello
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_hello_again
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_hello_failed
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_hello_help
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_problem_key
+import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_codes_problem_write
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_hours
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_lock_on_suspend
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_lock_on_windows_lock
@@ -80,6 +86,7 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_updat
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_updates_help
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_updates_now
 import io.github.catlinux.keynexa.desktop.app.generated.resources.settings_version
+import io.github.catlinux.keynexa.platform.codes.CodesCopyProblem
 import io.github.catlinux.keynexa.update.UpdateChoice
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,6 +113,16 @@ internal sealed interface ChoiceLabel {
 /** The label of [value]: never when it is 0 or less, and its amount otherwise. */
 internal fun choiceLabel(value: Int): ChoiceLabel = if (value <= 0) ChoiceLabel.Never else ChoiceLabel.Amount(value)
 
+/** What the settings need to show and change the codes copy of the open vault (ADR-0017). */
+internal class CodesSettingsState(
+    val enabled: Boolean,
+    val busy: Boolean,
+    val failed: Boolean,
+    val problem: CodesCopyProblem?,
+    val onEnabledChange: (Boolean) -> Unit,
+    val onReactivate: () -> Unit,
+)
+
 /**
  * What the user chose for the look, the locking, the clipboard and the modes. Every change is handed to [onUpdate],
  * which stores it and publishes it, so the rest of the app follows at once.
@@ -121,6 +138,7 @@ internal fun DesktopSettingsScreen(
     onOpenCloud: (() -> Unit)? = null,
     cloudSyncState: CloudSyncCardState = CloudSyncCardState(),
     quickUnlockSupported: Boolean = false,
+    codes: CodesSettingsState? = null,
     updatePhase: UpdatePhase = UpdatePhase.Idle,
     onCheckUpdates: () -> Unit = {},
 ) {
@@ -148,7 +166,12 @@ internal fun DesktopSettingsScreen(
             }
         }
         AppearanceSection(settings = settings, onUpdate = onUpdate)
-        SecuritySection(settings = settings, onUpdate = onUpdate, quickUnlockSupported = quickUnlockSupported)
+        SecuritySection(
+            settings = settings,
+            onUpdate = onUpdate,
+            quickUnlockSupported = quickUnlockSupported,
+            codes = codes,
+        )
         ClipboardSection(settings = settings, onUpdate = onUpdate)
         UpdatesSection(settings = settings, onUpdate = onUpdate, phase = updatePhase, onCheck = onCheckUpdates)
         ModesSection(cloudConfigured = cloudConfigured, cloudSyncState = cloudSyncState, onOpenCloud = onOpenCloud)
@@ -185,6 +208,7 @@ private fun SecuritySection(
     settings: DesktopSettings,
     onUpdate: ((DesktopSettings) -> DesktopSettings) -> Unit,
     quickUnlockSupported: Boolean,
+    codes: CodesSettingsState?,
 ) {
     SettingsCard(title = stringResource(Res.string.settings_section_security)) {
         SectionLabel(text = stringResource(Res.string.settings_auto_lock))
@@ -223,6 +247,7 @@ private fun SecuritySection(
         if (quickUnlockSupported) {
             QuickUnlockChoices(settings = settings, onUpdate = onUpdate)
         }
+        codes?.let { CodesChoices(codes = it) }
     }
 }
 
@@ -246,6 +271,39 @@ private fun QuickUnlockChoices(
             selected = settings.quickUnlockHours == hours,
             onSelect = { onUpdate { it.copy(quickUnlockHours = hours) } },
         )
+    }
+}
+
+/**
+ * The codes copy of the open vault: the switch, and the way to turn it on again when its key no longer opens it. The
+ * messages never carry a value from the vault (ADR-0017).
+ */
+@Composable
+private fun CodesChoices(codes: CodesSettingsState) {
+    SwitchRow(
+        label = stringResource(Res.string.settings_codes_hello),
+        help = stringResource(Res.string.settings_codes_hello_help),
+        checked = codes.enabled,
+        enabled = !codes.busy,
+        onCheckedChange = codes.onEnabledChange,
+    )
+    if (codes.failed) {
+        ErrorText(text = stringResource(Res.string.settings_codes_hello_failed))
+    }
+    if (!codes.enabled) return
+    when (codes.problem) {
+        CodesCopyProblem.KeyUnavailable -> {
+            ErrorText(text = stringResource(Res.string.settings_codes_problem_key))
+            OutlinedButton(
+                onClick = codes.onReactivate,
+                enabled = !codes.busy,
+                modifier = Modifier.heightIn(min = TouchTarget),
+            ) {
+                Text(text = stringResource(Res.string.settings_codes_hello_again))
+            }
+        }
+        CodesCopyProblem.WriteFailed -> ErrorText(text = stringResource(Res.string.settings_codes_problem_write))
+        null -> Unit
     }
 }
 
@@ -430,6 +488,16 @@ private fun HelpText(
     )
 }
 
+/** A line of help under a setting, in the error colour and without a value from the vault. */
+@Composable
+private fun ErrorText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
 /** One of several choices, picked with a radio button. */
 @Composable
 private fun ChoiceRow(
@@ -453,6 +521,7 @@ private fun ChoiceRow(
 }
 
 /** A setting that is on or off. */
+@Suppress("LongParameterList")
 @Composable
 private fun SwitchRow(
     label: String,
@@ -460,6 +529,7 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     help: String? = null,
+    enabled: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItemGap)) {
         Row(
@@ -475,6 +545,7 @@ private fun SwitchRow(
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+                enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = label },
             )
         }

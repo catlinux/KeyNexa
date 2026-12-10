@@ -133,6 +133,7 @@
     <string name="edit_expiry_hint">YYYY-MM-DD, empty if it does not expire</string>
     <string name="edit_expiry_invalid">Write a day as YYYY-MM-DD.</string>
     <string name="top_import">Import codes</string>
+    <string name="top_codes">Codes</string>
     <string name="import_title">Import from Google Authenticator</string>
     <string name="import_intro">In Google Authenticator choose Transfer accounts, Export accounts, save a picture of each QR code it shows and open it here (or paste its link). Then choose where the code of each account goes. Nothing changes until you press Import. Delete the pictures afterwards.</string>
     <string name="import_wrong_qr">That is not a Google Authenticator export.</string>
@@ -157,6 +158,11 @@
     <string name="import_replace_title">Replace existing codes?</string>
     <string name="import_replace_message">Some of the entries you chose already have a different two-factor code. Importing replaces it; the old one stays in the entry\'s history.</string>
     <string name="import_replace_confirm">Replace and import</string>
+    <string name="codes_title">Codes</string>
+    <string name="codes_back">Back</string>
+    <string name="codes_search_label">Search your codes</string>
+    <string name="codes_empty">No two-factor codes in this vault</string>
+    <string name="codes_written_at">Copy from %1$s</string>
     <string name="edit_totp_title">Two-factor code (TOTP)</string>
     <string name="edit_totp_none">No code yet.</string>
     <string name="edit_totp_paste_link">Paste link</string>
@@ -293,6 +299,12 @@
     <string name="settings_quick_unlock">Unlock with Windows Hello</string>
     <string name="settings_quick_unlock_help">Anyone who knows your Windows PIN can open the vault until this time passes.</string>
     <string name="settings_quick_unlock_after">Ask for the master password again after</string>
+    <string name="settings_codes_hello">Codes with Windows Hello</string>
+    <string name="settings_codes_hello_help">Open the two-factor codes of this vault with Windows Hello, without the master password</string>
+    <string name="settings_codes_hello_failed">Windows Hello could not be used</string>
+    <string name="settings_codes_hello_again">Turn on again with Windows Hello</string>
+    <string name="settings_codes_problem_key">The key of the codes copy is missing or no longer opens</string>
+    <string name="settings_codes_problem_write">The codes copy could not be written</string>
     <string name="settings_section_clipboard">Clipboard</string>
     <string name="settings_clipboard_delay">How long a copied secret stays on the clipboard</string>
     <string name="settings_clipboard_note">Locking the vault or leaving the app always clears the clipboard.</string>
