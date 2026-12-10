@@ -19,7 +19,7 @@ Prueba en el móvil (Pixel 10 Pro, Android 17, depuración inalámbrica; el titu
 
 ## Pasos
 
-- [ ] **1. Atrás dentro de la bóveda, foco y fecha relativa (Android)** · `apps/android/.../AppRoot.kt`, `OpenVaultScreens.kt`, `ui/edit/EntryEditScreen.kt`, `ui/edit/TotpSection.kt`, `ui/entry/EntryDetailScreen.kt`, `ui/group/GroupScreen.kt`, `res/values{,-es}/strings.xml`.
+- [x] **1. Atrás dentro de la bóveda, foco y fecha relativa (Android)** (hecho 2026-12-10, 1.20.2; probado en el móvil por adb: Atrás en detalle, editor y raíz; foco tras Usar, Cancelar y Quitar; fecha relativa) · `apps/android/.../AppRoot.kt`, `OpenVaultScreens.kt`, `ui/edit/EntryEditScreen.kt`, `ui/edit/TotpSection.kt`, `ui/entry/EntryDetailScreen.kt`, `ui/group/GroupScreen.kt`, `res/values{,-es}/strings.xml`.
   - Hoy el `BackHandler` de `AppRoot.kt` (línea ~389) bloquea la bóveda y vuelve a Inicio ante cualquier Atrás del sistema que no sea en Inicio o Ajustes, también desde el detalle, un grupo o el editor. En el editor se pierde lo no guardado sin preguntar.
   - Nuevo comportamiento:
     - el Atrás del sistema hace lo mismo que la flecha «Volver» de cada pantalla;

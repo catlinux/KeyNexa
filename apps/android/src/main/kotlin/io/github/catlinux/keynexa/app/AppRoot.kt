@@ -14,7 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import io.github.catlinux.keynexa.app.cloud.CloudSyncHook
 import io.github.catlinux.keynexa.app.cloud.SyncTriggerGate
+import io.github.catlinux.keynexa.app.nav.BackAction
 import io.github.catlinux.keynexa.app.nav.Screen
+import io.github.catlinux.keynexa.app.nav.backActionFor
 import io.github.catlinux.keynexa.app.security.BiometricProblem
 import io.github.catlinux.keynexa.app.security.BiometricTexts
 import io.github.catlinux.keynexa.app.security.ThirdPartyInput
@@ -385,11 +387,18 @@ fun AppRoot(container: AppContainer) {
             session.refreshIfChanged()
         }
     }
-    BackHandler(enabled = navigator.current == Screen.Settings) { navigator.back() }
-    BackHandler(enabled = navigator.current != Screen.Home && navigator.current != Screen.Settings) {
-        ClipboardGuard.clearNow(context)
-        if (state is SessionState.Open) session.lock() else session.dismissFailure()
-        navigator.reset()
+    // The editor adds its own handler on top, so back there asks before discarding instead of leaving the vault.
+    val backAction = backActionFor(navigator.current, (state as? SessionState.Open)?.current?.root?.id)
+    BackHandler(enabled = backAction != BackAction.None) {
+        when (backAction) {
+            BackAction.Back -> navigator.back()
+            BackAction.LockAndReset -> {
+                ClipboardGuard.clearNow(context)
+                if (state is SessionState.Open) session.lock() else session.dismissFailure()
+                navigator.reset()
+            }
+            BackAction.None -> Unit
+        }
     }
 
     AppScreens(container, actions, biometric, state, onOpenFolder = {

@@ -75,6 +75,7 @@ import io.github.catlinux.keynexa.vault.Entry
 import io.github.catlinux.keynexa.vault.Group
 import io.github.catlinux.keynexa.vault.totp
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
 
 /** Spacing and touch targets of the design grid (docs/DESIGN.md). */
@@ -918,16 +919,19 @@ private fun SyncStatusDialog(
     )
 }
 
-/** Formats an instant as a relative span such as "2 hours ago". */
+/** Formats an instant as a relative span such as "2 hours ago", never more than a minute old saying so. */
 @Composable
 private fun relativeTime(millis: Long?): String {
     if (millis == null) return stringResource(R.string.group_sync_unknown)
+    val elapsed = (System.currentTimeMillis() - millis).coerceAtLeast(0)
+    if (elapsed < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.group_sync_now)
     return DateUtils
         .getRelativeTimeSpanString(
             millis,
             System.currentTimeMillis(),
             DateUtils.MINUTE_IN_MILLIS,
         ).toString()
+        .replaceFirstChar { it.lowercase(Locale.getDefault()) }
 }
 
 /** Asks for the name of a new group; an empty name cannot be created. */

@@ -80,6 +80,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 /** Spacing and touch targets of the design grid (docs/DESIGN.md). */
 private val ItemGap = 8.dp
@@ -356,7 +357,7 @@ private fun EntryHero(
             )
             entry.times.lastModified?.let { modified ->
                 Text(
-                    text = stringResource(R.string.entry_detail_modified, relativeMoment(modified)),
+                    text = modifiedText(modified),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -914,6 +915,15 @@ private fun ClearHistoryDialog(
             }
         },
     )
+}
+
+/** "Modified just now" under a minute ago, or "Modified 3 days ago" with the relative span in lower case. */
+@Composable
+private fun modifiedText(instant: Instant): String {
+    val elapsed = (System.currentTimeMillis() - instant.toEpochMilli()).coerceAtLeast(0)
+    if (elapsed < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.entry_detail_modified_now)
+    val span = relativeMoment(instant).replaceFirstChar { it.lowercase(Locale.getDefault()) }
+    return stringResource(R.string.entry_detail_modified, span)
 }
 
 /** The moment, said as how long ago it was ("3 days ago"). */

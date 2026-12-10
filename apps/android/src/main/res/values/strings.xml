@@ -112,6 +112,7 @@
     <string name="group_sync_last_external">Last change from another device: %1$s</string>
     <string name="group_sync_never_this_session">not yet this session</string>
     <string name="group_sync_unknown">unknown</string>
+    <string name="group_sync_now">just now</string>
     <string name="group_sync_status_note">KeyNexa cannot tell whether Syncthing has uploaded this change yet.</string>
     <plurals name="group_sync_warning">
         <item quantity="one">The vault file has not changed for %1$d day. If you sync it with another device, check that Syncthing is working.</item>
@@ -175,6 +176,7 @@
     <string name="entry_detail_open_field">Open %1$s</string>
     <string name="entry_detail_attachments">Attachments</string>
     <string name="entry_detail_modified">Modified %1$s</string>
+    <string name="entry_detail_modified_now">Modified just now</string>
     <string name="entry_detail_last_modified">Last modified: %1$s</string>
     <string name="entry_detail_history">Previous versions: %1$d</string>
     <string name="entry_detail_clear_history">Clear previous versions</string>

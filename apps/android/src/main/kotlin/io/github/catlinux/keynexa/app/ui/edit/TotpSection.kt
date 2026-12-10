@@ -33,9 +33,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +59,7 @@ import io.github.catlinux.keynexa.vault.TotpParse
 import io.github.catlinux.keynexa.vault.parseOtpAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -93,7 +98,10 @@ internal fun TotpSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val windowInfo = LocalWindowInfo.current
     var dialog by remember { mutableStateOf<TotpDialog?>(null) }
+    var dialogsClosed by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var scanProblem by remember { mutableStateOf<String?>(null) }
     val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
@@ -192,34 +200,48 @@ internal fun TotpSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    // A dialog holds the focus while it is open: closing it must not hand the focus back to another field of the form.
+    // Each dialog is a window of its own, so the system gives the focus back to this window after the click, and the
+    // text field that had it before (Notes) takes it again and opens the keyboard. Clearing the focus in the click is
+    // too early to stick; it is cleared once the dialog is gone, the window has the focus back and a frame has passed.
+    LaunchedEffect(dialogsClosed) {
+        if (dialogsClosed == 0) return@LaunchedEffect
+        snapshotFlow { windowInfo.isWindowFocused }.first { focused -> focused }
+        withFrameNanos { }
+        focusManager.clearFocus()
+    }
+    val dismissDialog: () -> Unit = {
+        dialog = null
+        dialogsClosed++
+    }
     when (dialog) {
         TotpDialog.Link ->
             TotpLinkDialog(
                 onUse = {
-                    dialog = null
+                    dismissDialog()
                     notice = null
                     onChange(it)
                 },
-                onDismiss = { dialog = null },
+                onDismiss = dismissDialog,
             )
         TotpDialog.Secret ->
             TotpSecretDialog(
                 onUse = {
-                    dialog = null
+                    dismissDialog()
                     notice = null
                     onChange(it)
                 },
-                onDismiss = { dialog = null },
+                onDismiss = dismissDialog,
             )
         TotpDialog.Remove ->
             AlertDialog(
-                onDismissRequest = { dialog = null },
+                onDismissRequest = dismissDialog,
                 title = { Text(text = stringResource(R.string.edit_totp_remove_title)) },
                 text = { Text(text = stringResource(R.string.edit_totp_remove_message)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            dialog = null
+                            dismissDialog()
                             notice = null
                             onChange(null)
                         },
@@ -228,7 +250,7 @@ internal fun TotpSection(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { dialog = null }) {
+                    TextButton(onClick = dismissDialog) {
                         Text(text = stringResource(R.string.edit_totp_cancel))
                     }
                 },
@@ -239,7 +261,7 @@ internal fun TotpSection(
                 onCode = { text ->
                     scannedDraft(text, exportMessage, scanWrongMessage).let { result ->
                         if (result.draft != null) {
-                            dialog = null
+                            dismissDialog()
                             notice = null
                             onChange(result.draft)
                         } else {
@@ -248,7 +270,7 @@ internal fun TotpSection(
                         result.draft != null
                     }
                 },
-                onClose = { dialog = null },
+                onClose = dismissDialog,
             )
         null -> Unit
     }

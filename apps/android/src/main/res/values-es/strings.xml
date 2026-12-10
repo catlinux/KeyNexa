@@ -114,6 +114,7 @@
     <string name="group_sync_last_external">Último cambio recibido de otro dispositivo: %1$s</string>
     <string name="group_sync_never_this_session">aún no en esta sesión</string>
     <string name="group_sync_unknown">desconocido</string>
+    <string name="group_sync_now">ahora mismo</string>
     <string name="group_sync_status_note">KeyNexa no sabe si Syncthing ya ha subido este cambio.</string>
     <plurals name="group_sync_warning">
         <item quantity="one">El archivo no cambia desde hace %1$d día. Si lo sincronizas con otro dispositivo, conviene comprobar que Syncthing funciona.</item>
@@ -181,6 +182,7 @@
     <string name="entry_detail_open_field">Abrir %1$s</string>
     <string name="entry_detail_attachments">Adjuntos</string>
     <string name="entry_detail_modified">Modificada %1$s</string>
+    <string name="entry_detail_modified_now">Modificada ahora mismo</string>
     <string name="entry_detail_last_modified">Última modificación: %1$s</string>
     <string name="entry_detail_history">Versiones anteriores: %1$d</string>
     <string name="entry_detail_clear_history">Borrar versiones anteriores</string>

@@ -5,6 +5,7 @@ package io.github.catlinux.keynexa.app.ui.edit
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -385,6 +386,8 @@ fun EntryEditScreen(
             confirmingCancel = true
         }
     }
+    // Declared after the handler of AppRoot, so this one takes the gesture and the same question is asked.
+    BackHandler(enabled = true) { requestCancel() }
     val filePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {

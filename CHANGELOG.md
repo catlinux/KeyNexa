@@ -6,9 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.20.2] - 2026-12-10
+
 ### Added
 
 - [ADR-0017](docs/decisions/0017-codes-screen.md) (accepted): a codes screen with every two-factor code, opened with the fingerprint only, from a separate encrypted copy of the codes; it replaces point 2 of ADR-0016. Threat T31 added to the [threat model](docs/THREAT_MODEL.md). The hand checks of the two-factor codes on the phone are done (2026-12-10).
+
+### Fixed
+
+- Android: the system back gesture inside an open vault returns to the previous screen instead of locking the vault; in the editor it asks before discarding the changes; only at the root of the vault does it still lock it.
+- Android: closing the dialogs of the two-factor code no longer moves the focus to *Notes* or opens the keyboard.
+- Android: the modification date says "Modified just now" or "Modified 3 days ago" instead of "Modified 0 minutes ago".
 
 ## [1.20.1] - 2026-12-09
 

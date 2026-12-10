@@ -6,9 +6,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.20.2] - 2026-12-10
+
 ### Añadido
 
 - [ADR-0017](decisions/0017-codes-screen.md) (aceptado): una pantalla de códigos con todos los códigos de doble factor, que se abre solo con la huella, desde una copia cifrada aparte de los códigos; sustituye el punto 2 del ADR-0016. Se añade la amenaza T31 al [modelo de amenazas](THREAT_MODEL.md). Las pruebas a mano de los códigos de doble factor en el móvil están hechas (2026-12-10).
+
+### Corregido
+
+- Android: el gesto Atrás dentro de una bóveda abierta vuelve a la pantalla anterior en lugar de bloquearla; en el editor pregunta antes de descartar los cambios; solo en la raíz de la bóveda la sigue bloqueando.
+- Android: al cerrar los diálogos del código de doble factor el foco ya no salta a *Notas* ni abre el teclado.
+- Android: la fecha de modificación dice «Modificada ahora mismo» o «Modificada hace 3 días» en lugar de «Modificada Hace 0 minutos».
 
 ## [1.20.1] - 2026-12-09
 
