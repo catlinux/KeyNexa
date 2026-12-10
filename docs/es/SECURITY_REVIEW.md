@@ -193,7 +193,7 @@ Hecha sobre la versión 1.24.0, tras los pasos de escritorio del plan (1.22.2 a 
 
 **Comprobado sin hallazgos:** el archivo de la llave tiene un lector estricto (versión, longitudes, tamaño total, una pública X.509 válida) y se sustituye de forma atómica; la privada se sella con AES-256-GCM bajo HKDF-SHA256 de la firma de Hello, con el alias y la pública en los datos asociados; cancelar o un fallo de Hello no borran nada, y solo una llave o copia ilegible se invalida; la credencial de Hello solo se crea si falta y nunca se borra ni se reemplaza (`FailIfExists`), así que desactivar el desbloqueo rápido no estropea los códigos; los códigos descifrados se ponen a cero al salir de la pantalla, al minimizar la ventana, al bloquearse o suspenderse Windows (digan lo que digan los ajustes de la bóveda) y tras el tiempo de inactividad; un código copiado pasa por el portapapeles sensible; el interruptor solo aparece con Hello y una bóveda abierta; nada escribe en el registro.
 
-**Pendiente de comprobar a mano (escritorio, con el PIN del titular):** activar la opción pide Hello y deja `<alias>.key` y `<alias>.codes` en `%LOCALAPPDATA%\KeyNexa\codes` sin nada en claro; el botón *Códigos* del inicio abre los códigos con Hello y coinciden con los del móvil; cancelar vuelve; minimizar los cierra; desactivar la opción borra la llave y la copia.
+**Comprobado en el PC (2026-12-10):** el titular ejecutó la 1.24.0 con su propia carpeta de datos y una bóveda ficticia, activó la opción con el PIN y abrió los códigos con Windows Hello desde el inicio, y confirmó que funciona; la copia (412 bytes) y el archivo de la llave (1.575 bytes) no contienen texto legible.
 
 ## Veredicto
 

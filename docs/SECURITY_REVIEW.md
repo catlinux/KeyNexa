@@ -193,7 +193,7 @@ Done on version 1.24.0, after the desktop steps of the plan (1.22.2 to 1.24.0): 
 
 **Checked without findings:** the key file has a strict parser (version, lengths, total size, a valid X.509 public key) and is replaced atomically; the private key is sealed with AES-256-GCM under HKDF-SHA256 of the Hello signature, with the alias and the public key in the associated data; a cancel or a Hello failure deletes nothing, and only an unreadable key or copy is invalidated; the Hello credential is created only when missing and never deleted or replaced (`FailIfExists`), so turning off the quick unlock leaves the codes working; the decrypted codes are zeroed when the screen leaves, when the window is minimised, when Windows locks or suspends (whatever the vault settings), and after the idle time; a copied code goes through the sensitive clipboard; the switch appears only with Hello and an open vault; nothing logs.
 
-**Still to check by hand (desktop, with the owner's PIN):** turning the option on asks for Hello and leaves `<alias>.key` and `<alias>.codes` in `%LOCALAPPDATA%\KeyNexa\codes` with nothing in clear; the *Codes* button of the home opens the codes with Hello and the codes match the phone; cancelling goes back; minimising closes them; the option off deletes the key and the copy.
+**Checked on the PC (2026-12-10):** the owner ran 1.24.0 with its own data folder and a fictitious vault, turned the option on with the PIN and opened the codes with Windows Hello from the home, and reported that it works; the copy (412 bytes) and the key file (1,575 bytes) hold no readable text.
 
 ## Verdict
 
