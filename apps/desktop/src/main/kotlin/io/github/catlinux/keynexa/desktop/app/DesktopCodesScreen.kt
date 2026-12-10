@@ -1,6 +1,9 @@
+@file:Suppress("TooManyFunctions")
+
 package io.github.catlinux.keynexa.desktop.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,7 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,12 +50,20 @@ import io.github.catlinux.keynexa.desktop.app.generated.resources.Res
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_back
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_edit_entry
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_empty
+import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_move_down
+import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_move_up
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_search_label
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_title
 import io.github.catlinux.keynexa.desktop.app.generated.resources.codes_written_at
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_totp_expires
 import io.github.catlinux.keynexa.desktop.app.generated.resources.entry_detail_untitled
 import io.github.catlinux.keynexa.desktop.app.generated.resources.search_no_results
+import io.github.catlinux.keynexa.ui.reorder.DragHandleGlyph
+import io.github.catlinux.keynexa.ui.reorder.ReorderState
+import io.github.catlinux.keynexa.ui.reorder.moved
+import io.github.catlinux.keynexa.ui.reorder.rememberReorderState
+import io.github.catlinux.keynexa.ui.reorder.reorderHandle
+import io.github.catlinux.keynexa.ui.reorder.reorderItem
 import io.github.catlinux.keynexa.vault.CodeItem
 import io.github.catlinux.keynexa.vault.CodesSnapshot
 import kotlinx.coroutines.delay
@@ -55,6 +72,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.UUID
 
 private val ScreenPadding = 20.dp
 private val BlockGap = 16.dp
@@ -62,8 +80,8 @@ private val ItemGap = 8.dp
 private val TextGap = 2.dp
 private val TouchTarget = 44.dp
 
-/** The pencil of a code is a full touch target on its own, as the design grid asks for every button. */
-private val EditTarget = 48.dp
+/** The pencil and the drag handle are full touch targets on their own, as the design grid asks for every button. */
+private val IconTarget = 48.dp
 private val RowPaddingVertical = 10.dp
 private const val SECOND_MILLIS = 1_000L
 private const val URGENT_SECONDS = 5
@@ -92,8 +110,9 @@ private val PencilIcon: ImageVector =
  * a search field and a click to copy. A stateless screen: the codes come in [snapshot], which the caller wipes when
  * the screen goes away, and nothing is logged or kept here. [writtenAt] says when a copy was read, or is null for live
  * codes. [onEdit] opens the entry of a code in the editor when the vault is open, and is null when it is not.
+ * [onReorder] stores a new order of the codes when the vault is open, and is null when it cannot be changed.
  */
-@Suppress("LongParameterList")
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 internal fun DesktopCodesScreen(
     snapshot: CodesSnapshot,
@@ -102,9 +121,14 @@ internal fun DesktopCodesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: ((CodeItem) -> Unit)? = null,
+    onReorder: ((List<UUID>) -> Boolean)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var order by remember(snapshot) { mutableStateOf(snapshot.items) }
+    val listState = rememberLazyListState()
+    val moveItem: (Int, Int) -> Unit = { from, to -> order = order.moved(from, to) }
+    val reorderState = rememberReorderState(listState, moveItem)
     // One clock for the whole screen, aligned to the change of the second: no row keeps its own.
     LaunchedEffect(Unit) {
         while (true) {
@@ -113,6 +137,20 @@ internal fun DesktopCodesScreen(
         }
     }
     val shown = remember(snapshot, query) { snapshot.items.filter { matches(it, query) } }
+    // Reordering only makes sense on the whole list: a filtered list cannot place a row among the codes it hides.
+    val visible = if (query.isEmpty()) order else shown
+    val saveOrder: () -> Unit = {
+        val ids = order.map { it.entryId }
+        if (ids != snapshot.items.map { it.entryId } && onReorder?.invoke(ids) == false) {
+            order = snapshot.items
+        }
+    }
+    val reorder =
+        if (onReorder != null && query.isEmpty()) {
+            CodesReorder(reorderState, moveItem, saveOrder)
+        } else {
+            null
+        }
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = ScreenPadding, vertical = BlockGap),
         verticalArrangement = Arrangement.spacedBy(BlockGap),
@@ -136,8 +174,16 @@ internal fun DesktopCodesScreen(
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 snapshot.items.isEmpty() -> CodesNotice(text = stringResource(Res.string.codes_empty))
-                shown.isEmpty() -> CodesNotice(text = stringResource(Res.string.search_no_results))
-                else -> CodesList(items = shown, nowMillis = nowMillis, onCopy = onCopy, onEdit = onEdit)
+                visible.isEmpty() -> CodesNotice(text = stringResource(Res.string.search_no_results))
+                else ->
+                    CodesList(
+                        items = visible,
+                        nowMillis = nowMillis,
+                        onCopy = onCopy,
+                        onEdit = onEdit,
+                        listState = listState,
+                        reorder = reorder,
+                    )
             }
         }
     }
@@ -163,18 +209,75 @@ private fun CodesHeader(onBack: () -> Unit) {
     }
 }
 
-/** The codes that pass the filter, one row each. */
+/** What one row needs to be dragged, and to be moved by the accessibility actions instead. */
+private class CodeRowReorder(
+    val state: ReorderState,
+    val onEnd: () -> Unit,
+    val onMoveUp: (() -> Unit)?,
+    val onMoveDown: (() -> Unit)?,
+)
+
+/** What the list needs to reorder its rows: the drag, the way to move a row and the way to save. */
+private class CodesReorder(
+    val state: ReorderState,
+    val onMove: (Int, Int) -> Unit,
+    val onEnd: () -> Unit,
+)
+
+/** The codes that pass the filter, one row each; [reorder] is null when the order cannot be changed. */
 @Composable
+@Suppress("LongParameterList")
 private fun CodesList(
     items: List<CodeItem>,
     nowMillis: Long,
     onCopy: (CodeItem, String) -> Unit,
     onEdit: ((CodeItem) -> Unit)?,
+    listState: LazyListState,
+    reorder: CodesReorder?,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(items, key = { it.entryId }) { item ->
-            CodeRow(item = item, nowMillis = nowMillis, onCopy = { code -> onCopy(item, code) }, onEdit = onEdit)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = DIVIDER_ALPHA))
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        itemsIndexed(items, key = { _, item -> item.entryId }) { index, item ->
+            val rowReorder =
+                reorder?.let { allowed ->
+                    val up =
+                        if (index > 0) {
+                            {
+                                allowed.onMove(index, index - 1)
+                                allowed.onEnd()
+                            }
+                        } else {
+                            null
+                        }
+                    val down =
+                        if (index < items.lastIndex) {
+                            {
+                                allowed.onMove(index, index + 1)
+                                allowed.onEnd()
+                            }
+                        } else {
+                            null
+                        }
+                    CodeRowReorder(allowed.state, allowed.onEnd, up, down)
+                }
+            val dragged = rowReorder?.state?.draggedKey == item.entryId
+            val itemModifier =
+                if (rowReorder == null) {
+                    Modifier
+                } else {
+                    Modifier
+                        .reorderItem(rowReorder.state, item.entryId)
+                        .then(if (dragged) Modifier else Modifier.animateItem())
+                }
+            Column(modifier = itemModifier.fillMaxWidth()) {
+                CodeRow(
+                    item = item,
+                    nowMillis = nowMillis,
+                    onCopy = { code -> onCopy(item, code) },
+                    onEdit = onEdit,
+                    reorder = rowReorder,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = DIVIDER_ALPHA))
+            }
         }
     }
 }
@@ -182,21 +285,26 @@ private fun CodesList(
 /**
  * One code: its title, its user name and account, the current code and the seconds it has left. The whole row copies
  * the code; the code never goes into a description or a notice. The pencil, when there is one, opens the entry instead
- * of copying.
+ * of copying. When the order can change, [reorder] adds the moves for a screen reader and the handle that starts a
+ * drag.
  */
 @Composable
+@Suppress("LongMethod", "LongParameterList")
 private fun CodeRow(
     item: CodeItem,
     nowMillis: Long,
     onCopy: (String) -> Unit,
     onEdit: ((CodeItem) -> Unit)?,
+    reorder: CodeRowReorder? = null,
 ) {
     val totp = item.config.codeAt(Instant.ofEpochMilli(nowMillis))
     val urgent = totp.secondsRemaining <= URGENT_SECONDS
     val title = item.title.ifEmpty { stringResource(Res.string.entry_detail_untitled) }
+    val rowModifier =
+        if (reorder == null) Modifier else Modifier.reorderActions(title, reorder.onMoveUp, reorder.onMoveDown)
     Row(
         modifier =
-            Modifier
+            rowModifier
                 .fillMaxWidth()
                 .heightIn(min = TouchTarget)
                 .clickable(role = Role.Button) { onCopy(totp.code) }
@@ -243,6 +351,62 @@ private fun CodeRow(
         if (onEdit != null) {
             EditEntryButton(item = item, title = title, onEdit = onEdit)
         }
+        if (reorder != null) {
+            ReorderHandle(reorder = reorder, key = item.entryId)
+        }
+    }
+}
+
+/** The moves a screen reader offers for [title]: up to the start of the list and down to its end. */
+@Composable
+private fun Modifier.reorderActions(
+    title: String,
+    up: (() -> Unit)?,
+    down: (() -> Unit)?,
+): Modifier {
+    val upLabel = stringResource(Res.string.codes_move_up, title)
+    val downLabel = stringResource(Res.string.codes_move_down, title)
+    return semantics {
+        customActions =
+            buildList {
+                if (up != null) {
+                    add(
+                        CustomAccessibilityAction(upLabel) {
+                            up()
+                            true
+                        },
+                    )
+                }
+                if (down != null) {
+                    add(
+                        CustomAccessibilityAction(downLabel) {
+                            down()
+                            true
+                        },
+                    )
+                }
+            }
+    }
+}
+
+/**
+ * The six-dot handle that starts the drag of a row. A click on it is swallowed here: otherwise it would reach the row
+ * and copy the code, and the handle never copies nor opens anything.
+ */
+@Composable
+private fun ReorderHandle(
+    reorder: CodeRowReorder,
+    key: UUID,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(IconTarget)
+                .reorderHandle(reorder.state, key, reorder.onEnd)
+                .pointerInput(key) { detectTapGestures { } },
+        contentAlignment = Alignment.Center,
+    ) {
+        DragHandleGlyph(color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -253,7 +417,7 @@ private fun EditEntryButton(
     title: String,
     onEdit: (CodeItem) -> Unit,
 ) {
-    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(EditTarget)) {
+    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(IconTarget)) {
         Icon(
             imageVector = PencilIcon,
             contentDescription = stringResource(Res.string.codes_edit_entry, title),

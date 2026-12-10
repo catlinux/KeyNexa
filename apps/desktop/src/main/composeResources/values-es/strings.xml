@@ -173,6 +173,8 @@
     <string name="codes_empty">No hay códigos de doble factor en esta bóveda</string>
     <string name="codes_written_at">Copia del %1$s</string>
     <string name="codes_edit_entry">Editar entrada %1$s</string>
+    <string name="codes_move_up">Subir %1$s</string>
+    <string name="codes_move_down">Bajar %1$s</string>
     <string name="codes_invalidated_message">La copia de los códigos ya no se puede abrir (cambió Windows Hello). Abre la bóveda con la contraseña maestra y vuelve a activar Códigos con Windows Hello en Ajustes.</string>
     <string name="edit_totp_title">Código de doble factor (TOTP)</string>
     <string name="edit_totp_none">Todavía no hay código.</string>

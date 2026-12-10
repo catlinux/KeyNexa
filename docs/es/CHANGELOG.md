@@ -6,6 +6,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo. El fo
 
 ## [Sin publicar]
 
+## [1.26.0] - 2026-12-11
+
+### Añadido
+
+- Con la bóveda abierta, los códigos de la pantalla *Códigos* se pueden ordenar como se quiera arrastrando el asa del final de cada fila; los lectores de pantalla ofrecen *Subir* y *Bajar* en su lugar. El orden se guarda en la bóveda, así que llega a todos los dispositivos y a la copia que se abre con la huella o con Windows Hello; los códigos sin posición van al final, por título (Android y escritorio).
+
 ## [1.25.0] - 2026-12-10
 
 ### Añadido

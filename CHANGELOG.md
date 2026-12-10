@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-11
+
+### Added
+
+- With the vault open, the codes on the *Codes* screen can be put in any order by dragging the handle at the end of each row; screen readers offer *Move up* and *Move down* instead. The order is kept in the vault, so it reaches every device and the copy opened with the fingerprint or Windows Hello; codes without a place go last, by title (Android and desktop).
+
 ## [1.25.0] - 2026-12-10
 
 ### Added

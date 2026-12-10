@@ -61,6 +61,7 @@ import io.github.catlinux.keynexa.update.UpdateCheck
 import io.github.catlinux.keynexa.update.UpdateChoice
 import io.github.catlinux.keynexa.update.UpdateDownload
 import io.github.catlinux.keynexa.vault.NewVault
+import io.github.catlinux.keynexa.vault.VaultEditor
 import io.github.catlinux.keynexa.vault.VaultLocation
 import io.github.catlinux.keynexa.vault.codesSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -695,6 +696,7 @@ private fun KeyNexaScreen(
                         view.editEntry(state.current, item.entryId)
                         onCloseCodes()
                     },
+                    onReorder = { ids -> view.save { current -> VaultEditor().reorderCodes(current, ids) } },
                 )
             } else {
                 DesktopVaultScreen(
