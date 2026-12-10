@@ -122,7 +122,9 @@ class CodesSnapshot(
 
 /**
  * The copy of this vault's two-factor codes at [now]: one item per entry whose code [Entry.totp] can read, leaving
- * out the recycle bin and its subgroups, and sorted by title without regard to case.
+ * out the recycle bin and its subgroups. The codes the user put in an order ([codesOrder]) come first, in that
+ * order, and the rest follow sorted by title without regard to case; an id in the order that names no code is
+ * ignored.
  */
 fun Vault.codesSnapshot(now: Instant): CodesSnapshot {
     val bin = meta.recycleBinGroup
@@ -135,10 +137,14 @@ fun Vault.codesSnapshot(now: Instant): CodesSnapshot {
     }
     walk(root)
 
+    val rank = codesOrder().withIndex().associate { (index, id) -> id to index }
     val items =
         entries
             .mapNotNull(::codeItemOf)
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, CodeItem::title))
+            .sortedWith(
+                compareBy<CodeItem> { rank[it.entryId] ?: rank.size }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER, CodeItem::title),
+            )
     return CodesSnapshot(now, items)
 }
 

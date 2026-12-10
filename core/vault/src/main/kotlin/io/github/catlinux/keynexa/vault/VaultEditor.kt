@@ -216,6 +216,26 @@ class VaultEditor(
         return dropUnreferencedBinaries(vault.copy(root = root))
     }
 
+    /**
+     * Stores [order] as the order of the vault's two-factor codes, in [CODES_ORDER_KEY] of its custom data, so the
+     * order reaches every device through a save or a merge. An empty [order] removes the key. Only the metadata
+     * changes: no entry, no group and no other field of the metadata is touched.
+     */
+    fun reorderCodes(
+        vault: Vault,
+        order: List<UUID>,
+    ): Vault {
+        val unique = order.distinct()
+        val customData =
+            if (unique.isEmpty()) {
+                vault.meta.customData - CODES_ORDER_KEY
+            } else {
+                val value = CustomDataValue(unique.joinToString(CODES_ORDER_SEPARATOR), wholeSecondsNow())
+                vault.meta.customData + (CODES_ORDER_KEY to value)
+            }
+        return vault.copy(meta = vault.meta.copy(customData = customData))
+    }
+
     /** Moves an entry or a group into the group [targetId], recording when it was put there. */
     fun move(
         vault: Vault,
