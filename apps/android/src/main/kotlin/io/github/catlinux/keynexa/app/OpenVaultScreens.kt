@@ -56,7 +56,7 @@ import java.time.Instant
 import java.util.UUID
 
 /** The screens that show an open vault, connected to the session. Every edit goes through [VaultEditor]. */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun OpenVaultScreens(
     container: AppContainer,
@@ -162,6 +162,7 @@ fun OpenVaultScreens(
                 },
                 onBack = back,
                 onEdit = { navigator.push(Screen.EntryEdit(it.entryId, null)) },
+                onReorder = { ids -> session.apply { editor.reorderCodes(it, ids) } },
             )
         }
         else -> Unit

@@ -410,6 +410,8 @@
     <string name="codes_empty">This vault has no two-factor codes.</string>
     <string name="codes_written_at">Copy from %1$s</string>
     <string name="codes_edit_entry">Edit entry %1$s</string>
+    <string name="codes_move_up">Move up %1$s</string>
+    <string name="codes_move_down">Move down %1$s</string>
     <string name="codes_shortcut_short">Codes</string>
     <string name="codes_prompt_title">Show the codes</string>
     <string name="codes_prompt_negative">Cancel</string>
